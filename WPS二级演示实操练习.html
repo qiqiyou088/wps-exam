@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>WPS演示 · 实操练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',sans-serif;background:#f0f4f8;color:#333;min-height:100vh}
+.app{max-width:1200px;margin:0 auto;padding:16px}
+/* 顶栏 */
+.top-bar{background:linear-gradient(135deg,#9b59b6,#8e44ad);color:#fff;border-radius:12px;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.top-bar h1{font-size:20px}
+.top-bar .info{display:flex;gap:12px;font-size:13px;align-items:center}
+.top-bar .info span{background:rgba(255,255,255,.2);padding:3px 12px;border-radius:14px}
+.top-bar .back{background:rgba(255,255,255,.2);padding:6px 16px;border-radius:14px;cursor:pointer;border:none;color:#fff;font-size:13px;text-decoration:none}
+.top-bar .btn-show{background:#fff;color:#9b59b6;padding:6px 18px;border-radius:14px;cursor:pointer;border:none;font-size:13px;font-weight:600}
+.top-bar .btn-show:hover{background:#f5f0fa}
+/* 任务面板 */
+.task-panel{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.task-panel h3{color:#9b59b6;margin-bottom:10px;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+.task-panel h3 .prog{font-size:13px;color:#888;font-weight:400}
+.tasks-row{display:flex;flex-wrap:wrap;gap:8px}
+.task-tag{padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;border:2px solid #e0e7ef;background:#fff;transition:all .2s;display:flex;align-items:center;gap:4px}
+.task-tag:hover{border-color:#9b59b6}
+.task-tag.done{border-color:#9b59b6;background:#f5f0fa;color:#9b59b6}
+.task-tag .chk{display:none;font-weight:700}
+.task-tag.done .chk{display:inline}
+/* 主布局 */
+.main{display:flex;gap:16px}
+/* 左侧幻灯片列表 */
+.slide-list{width:180px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:560px}
+.slide-thumb{background:#fff;border-radius:8px;padding:8px;cursor:pointer;border:2px solid transparent;transition:all .2s;box-shadow:0 1px 4px rgba(0,0,0,.08);text-align:center;position:relative}
+.slide-thumb:hover{border-color:#9b59b6;transform:translateX(2px)}
+.slide-thumb.active{border-color:#9b59b6;background:#f5f0fa}
+.slide-thumb .num{font-size:11px;color:#999;margin-bottom:4px}
+.slide-thumb .preview{background:#fff;aspect-ratio:16/9;border:1px solid #eee;border-radius:4px;overflow:hidden;position:relative;font-size:7px;padding:4px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.slide-thumb .preview h2{font-size:8px;margin-bottom:2px}
+.slide-thumb .preview p{font-size:5px;color:#888;overflow:hidden;text-overflow:ellipsis}
+.slide-thumb .del-btn{position:absolute;top:2px;right:4px;color:#e74c3c;cursor:pointer;font-size:14px;display:none}
+.slide-thumb:hover .del-btn{display:block}
+.add-slide{border:2px dashed #d0b8e8;border-radius:8px;padding:10px;cursor:pointer;text-align:center;color:#9b59b6;font-size:13px;background:#faf5fc;transition:all .2s}
+.add-slide:hover{background:#f0e6f6}
+/* 中间编辑区 */
+.editor-main{flex:1;min-width:0}
+/* Ribbon */
+.ribbon{background:#fafafa;border-radius:10px 10px 0 0;border-bottom:1px solid #e0e0e0;padding:8px 10px;display:flex;gap:4px;flex-wrap:wrap}
+.ribbon-group{display:flex;gap:3px;padding:0 6px;border-right:1px solid #eee;align-items:center}
+.ribbon-group:last-child{border-right:none}
+.ribbon button{border:1px solid transparent;background:none;padding:5px 10px;border-radius:5px;cursor:pointer;font-size:12px;transition:all .12s;white-space:nowrap}
+.ribbon button:hover{background:#f5f0fa;border-color:#d0b8e8}
+.ribbon button.active{background:#9b59b6;color:#fff;border-color:#9b59b6}
+.ribbon select{padding:4px 8px;border-radius:5px;border:1px solid #ddd;font-size:12px;cursor:pointer}
+/* 幻灯片编辑区 */
+.slide-editor{background:#e8e0f0;border-radius:0 0 10px 10px;padding:24px;display:flex;justify-content:center;min-height:480px}
+.slide-canvas{width:720px;height:405px;background:#fff;border-radius:4px;box-shadow:0 4px 24px rgba(0,0,0,.12);position:relative;overflow:hidden;padding:40px;display:flex;flex-direction:column}
+.slide-canvas.layout-title{justify-content:center;align-items:center;text-align:center}
+.slide-canvas.layout-content{justify-content:flex-start}
+.slide-canvas.layout-blank{}
+.slide-canvas.layout-end{justify-content:center;align-items:center;text-align:center}
+.slide-canvas h1{font-size:32px;color:var(--text-color,#333);margin-bottom:12px;outline:none;cursor:text}
+.slide-canvas h2{font-size:24px;color:var(--text-color,#333);margin-bottom:16px;outline:none;cursor:text}
+.slide-canvas p{font-size:16px;color:var(--text-color,#666);line-height:1.8;outline:none;cursor:text;white-space:pre-line}
+.slide-canvas .subtitle-text{font-size:18px;color:var(--text-color,#888);margin-top:8px}
+.slide-canvas .anim-badge{position:absolute;bottom:8px;right:8px;font-size:10px;background:rgba(155,89,182,.85);color:#fff;padding:2px 8px;border-radius:10px}
+.slide-canvas .transition-badge{position:absolute;top:8px;left:8px;font-size:10px;background:rgba(52,152,219,.85);color:#fff;padding:2px 8px;border-radius:10px}
+/* 右侧属性面板 */
+.props{width:230px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;max-height:560px;overflow-y:auto}
+.prop-card{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.prop-card h4{color:#9b59b6;font-size:13px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.prop-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
+.prop-row label{color:#666;flex-shrink:0}
+.prop-row select,.prop-row input[type="text"],.prop-row input[type="number"]{padding:4px 8px;border:1px solid #ddd;border-radius:6px;font-size:12px;width:130px}
+.prop-row input[type="color"]{width:36px;height:24px;border:1px solid #ddd;border-radius:4px;cursor:pointer;padding:0}
+/* 动画列表 */
+.anim-list{max-height:160px;overflow-y:auto}
+.anim-item{padding:6px 10px;border:1px solid #eee;border-radius:6px;margin-bottom:4px;font-size:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.anim-item:hover{border-color:#9b59b6}
+.anim-item .del{color:#e74c3c;cursor:pointer;font-size:16px;margin-left:8px}
+/* 母版预览 */
+.master-preview{background:#f5f0fa;border:1px dashed #d0b8e8;border-radius:6px;padding:10px;text-align:center;font-size:12px;color:#9b59b6;cursor:pointer;transition:all .2s}
+.master-preview:hover{background:#f0e6f6}
+.master-preview.active{background:#9b59b6;color:#fff;border-style:solid}
+/* 检查面板 */
+.check-panel{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.05);margin-top:16px;display:none}
+.check-panel.show{display:block}
+.check-panel h3{color:#9b59b6;margin-bottom:10px}
+.check-summary{font-size:14px;color:#888;margin-bottom:10px}
+.check-summary strong{color:#9b59b6}
+.check-item{padding:8px 12px;margin:4px 0;border-radius:8px;font-size:13px;display:flex;justify-content:space-between}
+.check-item.pass{background:#edf8ed;color:#27ae60}
+.check-item.fail{background:#fdeaea;color:#e74c3c}
+/* 放映模式 */
+.slideshow{position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:999;display:none;align-items:center;justify-content:center}
+.slideshow.show{display:flex}
+.slideshow .slide{width:80vw;height:45vw;max-width:1280px;max-height:720px;background:#fff;border-radius:4px;padding:60px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative;overflow:hidden}
+.slideshow .slide h1{font-size:42px;margin-bottom:16px}
+.slideshow .slide h2{font-size:30px;color:#555;margin-bottom:16px}
+.slideshow .slide p{font-size:22px;color:#666;line-height:1.8;white-space:pre-line}
+.slideshow .nav-hint{position:fixed;bottom:20px;color:rgba(255,255,255,.4);font-size:14px;text-align:center;width:100%}
+.slideshow .slide-counter{position:fixed;top:20px;right:30px;color:rgba(255,255,255,.5);font-size:14px}
+.slideshow .progress{position:fixed;top:0;left:0;height:3px;background:#9b59b6;transition:width .3s}
+/* 提示弹窗 */
+.hint-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center}
+.hint-modal.show{display:flex}
+.hint-box{background:#fff;border-radius:12px;padding:28px;max-width:500px;width:90%;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.hint-box h4{color:#9b59b6;margin-bottom:10px;font-size:16px}
+.hint-box .hint-desc{font-size:14px;line-height:1.8;margin-bottom:12px;color:#555}
+.hint-box .hint-steps{background:#fafafa;border-left:3px solid #9b59b6;padding:12px 16px;border-radius:0 8px 8px 0;font-size:13px;line-height:1.8;color:#666;margin-bottom:16px;white-space:pre-line}
+.hint-box button{padding:8px 24px;background:#9b59b6;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px}
+/* 响应式 */
+@media(max-width:900px){
+  .main{flex-direction:column}
+  .props{width:100%;max-height:none}
+  .slide-list{flex-direction:row;width:100%;overflow-x:auto}
+  .slide-thumb{min-width:120px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top-bar">
+    <h1>WPS演示 · 实操练习</h1>
+    <div class="info">
+      <a class="back" href="WPS二级练习中心.html">← 返回</a>
+      <span id="slideCount">共4张幻灯片</span>
+      <span id="doneCount">完成 0/8</span>
+      <button class="btn-show" onclick="startSlideshow()">▶ F5 放映</button>
+    </div>
+  </div>
+
+  <!-- 任务面板 -->
+  <div class="task-panel">
+    <h3>操作任务 <span class="prog">点击任务查看提示，完成操作后点"检查"</span></h3>
+    <div class="tasks-row" id="taskTags"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="checkAll()" style="padding:8px 20px;border:none;background:#9b59b6;color:#fff;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600">检查完成情况</button>
+      <button onclick="resetSlides()" style="padding:8px 20px;border:1px solid #ddd;background:#fff;border-radius:8px;cursor:pointer;font-size:14px">重置幻灯片</button>
+    </div>
+  </div>
+
+  <!-- 主布局 -->
+  <div class="main">
+    <!-- 左侧幻灯片列表 -->
+    <div class="slide-list" id="slideList"></div>
+    <!-- 中间编辑区 -->
+    <div class="editor-main">
+      <div class="ribbon" id="ribbon"></div>
+      <div class="slide-editor">
+        <div class="slide-canvas layout-title" id="slideCanvas"></div>
+      </div>
+    </div>
+    <!-- 右侧属性 -->
+    <div class="props" id="props"></div>
+  </div>
+
+  <!-- 检查结果 -->
+  <div class="check-panel" id="checkPanel">
+    <h3>检查结果</h3>
+    <div class="check-summary" id="checkSummary"></div>
+    <div id="checkResult"></div>
+  </div>
+</div>
+
+<!-- 放映模式 -->
+<div class="slideshow" id="slideshow" onclick="nextSlideShow()">
+  <div class="progress" id="showProgress"></div>
+  <div class="slide" id="showSlide"></div>
+  <div class="slide-counter" id="showCounter"></div>
+  <div class="nav-hint">点击切换 · ESC退出 · ←→方向键翻页</div>
+</div>
+
+<!-- 提示弹窗 -->
+<div class="hint-modal" id="hintModal">
+  <div class="hint-box">
+    <h4 id="hintTitle"></h4>
+    <div class="hint-desc" id="hintDesc"></div>
+    <div class="hint-steps" id="hintSteps"></div>
+    <button onclick="closeHint()">知道了</button>
+  </div>
+</div>
+
+<script>
+// ===== 数据 =====
+const DEFAULT_SLIDES=[
+  {layout:'title',title:'人工智能技术与应用',subtitle:'2026年度研究报告',bgColor:'#ffffff',textColor:'#333',animations:[],transition:'none'},
+  {layout:'content',title:'AI发展历程',content:'1. 1956年：达特茅斯会议，AI概念诞生\n2. 1980s：专家系统兴起\n3. 2012年：深度学习突破\n4. 2022年：大语言模型时代',bgColor:'#ffffff',textColor:'#333',animations:['fadeIn'],transition:'fade'},
+  {layout:'content',title:'核心技术方向',content:'自然语言处理（NLP）\n计算机视觉（CV）\n语音识别与合成\n推荐系统与搜索',bgColor:'#ffffff',textColor:'#333',animations:['slideUp'],transition:'slide'},
+  {layout:'end',title:'谢谢观看',subtitle:'',bgColor:'#f5f0fa',textColor:'#9b59b6',animations:[],transition:'fade'},
+];
+let slides=JSON.parse(JSON.stringify(DEFAULT_SLIDES));
+let currentSlide=0;
+let doneSet=new Set();
+let masterStyle='default';
+
+const THEMES={
+  default:{name:'默认白底',bg:'#ffffff',text:'#333333',title:'#333333'},
+  blue:{name:'蓝色主题',bg:'#e8f0fe',text:'#1a56db',title:'#1a4ba0'},
+  green:{name:'绿色主题',bg:'#edf8ed',text:'#1a7a3a',title:'#155a2a'},
+  purple:{name:'紫色主题',bg:'#f5f0fa',text:'#7c3aed',title:'#6d28d9'},
+  dark:{name:'深色主题',bg:'#1a1a2e',text:'#e0e0e0',title:'#ffffff'},
+  warm:{name:'暖色主题',bg:'#fff8f0',text:'#e65100',title:'#bf360c'},
+};
+
+const TRANSITIONS=['none','fade','slide','zoom','flip','push'];
+const ANIMATIONS=[
+  {id:'fadeIn',name:'淡入'},
+  {id:'slideUp',name:'上滑'},
+  {id:'slideLeft',name:'左滑'},
+  {id:'zoomIn',name:'缩放'},
+  {id:'rotateIn',name:'旋转'},
+  {id:'bounceIn',name:'弹跳'},
+];
+
+const TASKS=[
+  {id:'layout',title:'修改幻灯片版式'},
+  {id:'edit',title:'编辑幻灯片文字'},
+  {id:'theme',title:'应用主题配色'},
+  {id:'master',title:'设置母版格式'},
+  {id:'anim',title:'添加动画效果'},
+  {id:'transition',title:'设置切换效果'},
+  {id:'manage',title:'新建/复制/删除幻灯片'},
+  {id:'show',title:'F5放映演示'},
+];
+
+function render(){
+  const s=slides[currentSlide];
+  // 任务标签
+  document.getElementById('taskTags').innerHTML=TASKS.map(t=>`<div class="task-tag ${doneSet.has(t.id)?'done':''}" onclick="showTaskHint('${t.id}')"><span class="chk">✓ </span>${t.title}</div>`).join('');
+  document.getElementById('doneCount').textContent=`完成 ${doneSet.size}/${TASKS.length}`;
+  document.getElementById('slideCount').textContent=`共${slides.length}张幻灯片`;
+  // 幻灯片列表
+  document.getElementById('slideList').innerHTML=slides.map((sl,i)=>`
+    <div class="slide-thumb ${i===currentSlide?'active':''}" onclick="selectSlide(${i})">
+      <div class="num">第${i+1}张</div>
+      <div class="preview" style="background:${sl.bgColor}">
+        ${sl.layout==='title'?`<h2 style="color:${sl.textColor}">${sl.title}</h2><p style="color:${sl.textColor}">${sl.subtitle||''}</p>`:''}
+        ${sl.layout==='content'?`<h2 style="color:${sl.textColor}">${sl.title}</h2><p style="color:${sl.textColor}">${(sl.content||'').substring(0,20)}...</p>`:''}
+        ${sl.layout==='end'?`<h2 style="color:${sl.textColor}">${sl.title}</h2>`:''}
+        ${sl.layout==='blank'?`<p style="color:#ccc">空白版式</p>`:''}
+      </div>
+      ${slides.length>1?`<span class="del-btn" onclick="event.stopPropagation();deleteSlide(${i})">×</span>`:''}
+    </div>
+  `).join('')+`<div class="add-slide" onclick="addSlide()">+ 新建幻灯片</div>`;
+  // Ribbon
+  document.getElementById('ribbon').innerHTML=`
+    <div class="ribbon-group">
+      <button onclick="setLayout('title')" class="${s.layout==='title'?'active':''}">标题页</button>
+      <button onclick="setLayout('content')" class="${s.layout==='content'?'active':''}">内容页</button>
+      <button onclick="setLayout('blank')" class="${s.layout==='blank'?'active':''}">空白页</button>
+      <button onclick="setLayout('end')" class="${s.layout==='end'?'active':''}">结束页</button>
+    </div>
+    <div class="ribbon-group">
+      <button onclick="addAnim('fadeIn')">淡入</button>
+      <button onclick="addAnim('slideUp')">上滑</button>
+      <button onclick="addAnim('zoomIn')">缩放</button>
+      <button onclick="addAnim('rotateIn')">旋转</button>
+      <button onclick="addAnim('bounceIn')">弹跳</button>
+    </div>
+    <div class="ribbon-group">
+      <select onchange="setTransition(this.value)">
+        ${TRANSITIONS.map(t=>`<option value="${t}" ${s.transition===t?'selected':''}>${t==='none'?'无切换':t}切换</option>`).join('')}
+      </select>
+    </div>
+    <div class="ribbon-group">
+      <button onclick="applyTheme('default')">默认</button>
+      <button onclick="applyTheme('blue')">蓝色</button>
+      <button onclick="applyTheme('green')">绿色</button>
+      <button onclick="applyTheme('purple')">紫色</button>
+      <button onclick="applyTheme('dark')">深色</button>
+      <button onclick="applyTheme('warm')">暖色</button>
+    </div>
+  `;
+  // 幻灯片画布
+  const canvas=document.getElementById('slideCanvas');
+  canvas.className='slide-canvas layout-'+s.layout;
+  canvas.style.background=s.bgColor;
+  canvas.style.setProperty('--text-color',s.textColor);
+  let inner='';
+  if(s.layout==='title'){
+    inner=`<h1 contenteditable="true" oninput="updateField('title',this.textContent)">${s.title}</h1><p class="subtitle-text" contenteditable="true" oninput="updateField('subtitle',this.textContent)">${s.subtitle||''}</p>`;
+  } else if(s.layout==='content'){
+    inner=`<h2 contenteditable="true" oninput="updateField('title',this.textContent)">${s.title}</h2><p contenteditable="true" oninput="updateField('content',this.textContent)">${s.content||''}</p>`;
+  } else if(s.layout==='end'){
+    inner=`<h1 contenteditable="true" oninput="updateField('title',this.textContent)">${s.title}</h1>`;
+  } else if(s.layout==='blank'){
+    inner=`<div style="color:#ccc;text-align:center;padding-top:40px">双击此处编辑内容<br><span style="font-size:12px">（空白版式可自由布局）</span></div>`;
+  }
+  if(s.animations.length>0) inner+=`<div class="anim-badge">动画: ${s.animations.join(', ')}</div>`;
+  if(s.transition&&s.transition!=='none') inner+=`<div class="transition-badge">切换: ${s.transition}</div>`;
+  canvas.innerHTML=inner;
+  // 右侧属性
+  document.getElementById('props').innerHTML=`
+    <div class="prop-card">
+      <h4>幻灯片属性</h4>
+      <div class="prop-row"><label>背景色</label><input type="color" value="${s.bgColor}" onchange="setBg(this.value)"></div>
+      <div class="prop-row"><label>文字色</label><input type="color" value="${s.textColor}" onchange="setTextColor(this.value)"></div>
+      <div class="prop-row"><label>版式</label><select onchange="setLayout(this.value)">
+        <option value="title" ${s.layout==='title'?'selected':''}>标题幻灯片</option>
+        <option value="content" ${s.layout==='content'?'selected':''}>内容幻灯片</option>
+        <option value="blank" ${s.layout==='blank'?'selected':''}>空白幻灯片</option>
+        <option value="end" ${s.layout==='end'?'selected':''}>结束幻灯片</option>
+      </select></div>
+      <div class="prop-row"><label>切换效果</label><select onchange="setTransition(this.value)">
+        ${TRANSITIONS.map(t=>`<option value="${t}" ${s.transition===t?'selected':''}>${t==='none'?'无':t}</option>`).join('')}
+      </select></div>
+    </div>
+    <div class="prop-card">
+      <h4>动画效果</h4>
+      <div class="anim-list">
+        ${s.animations.length===0?'<div style="font-size:12px;color:#999;padding:8px">暂无动画，点击上方按钮添加</div>':''}
+        ${s.animations.map((a,i)=>`<div class="anim-item"><span>${ANIMATIONS.find(an=>an.id===a)?.name||a}</span><span class="del" onclick="removeAnim(${i})">×</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="prop-card">
+      <h4>幻灯片母版</h4>
+      <div class="master-preview ${masterStyle==='default'?'active':''}" onclick="setMaster('default')">默认母版（白底黑字）</div>
+      <div style="height:6px"></div>
+      <div class="master-preview ${masterStyle==='logo'?'active':''}" onclick="setMaster('logo')">LOGO母版（右下角标识）</div>
+      <div style="height:6px"></div>
+      <div class="master-preview ${masterStyle==='footer'?'active':''}" onclick="setMaster('footer')">页脚母版（底部页码）</div>
+    </div>
+    <div class="prop-card">
+      <h4>幻灯片操作</h4>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button onclick="duplicateSlide()" style="padding:6px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;font-size:12px">📋 复制幻灯片</button>
+        <button onclick="moveSlide(-1)" style="padding:6px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;font-size:12px">↑ 上移</button>
+        <button onclick="moveSlide(1)" style="padding:6px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;font-size:12px">↓ 下移</button>
+      </div>
+    </div>
+  `;
+}
+
+function selectSlide(i){currentSlide=i;render()}
+function updateField(f,v){slides[currentSlide][f]=v}
+function setLayout(l){slides[currentSlide].layout=l;doneSet.add('layout');render()}
+function setBg(c){slides[currentSlide].bgColor=c;render()}
+function setTextColor(c){slides[currentSlide].textColor=c;render()}
+function setTransition(t){slides[currentSlide].transition=t;doneSet.add('transition');render()}
+function addAnim(a){slides[currentSlide].animations.push(a);doneSet.add('anim');render()}
+function removeAnim(i){slides[currentSlide].animations.splice(i,1);render()}
+
+function applyTheme(name){
+  const t=THEMES[name];
+  if(!t)return;
+  slides.forEach(s=>{s.bgColor=t.bg;s.textColor=t.text});
+  doneSet.add('theme');
+  render();
+}
+
+function setMaster(style){
+  masterStyle=style;
+  doneSet.add('master');
+  if(style==='logo'){
+    slides.forEach(s=>{if(s.layout!=='end') s.masterLogo=true});
+  } else if(style==='footer'){
+    slides.forEach(s=>{if(s.layout!=='end') s.masterFooter=true});
+  }
+  render();
+}
+
+function addSlide(){
+  slides.splice(currentSlide+1,0,{layout:'content',title:'新幻灯片',content:'请输入内容',bgColor:'#ffffff',textColor:'#333',animations:[],transition:'none'});
+  currentSlide++;
+  doneSet.add('manage');
+  render();
+}
+function duplicateSlide(){
+  const copy=JSON.parse(JSON.stringify(slides[currentSlide]));
+  slides.splice(currentSlide+1,0,copy);
+  currentSlide++;
+  doneSet.add('manage');
+  render();
+}
+function deleteSlide(i){
+  if(slides.length<=1)return;
+  slides.splice(i,1);
+  if(currentSlide>=slides.length)currentSlide=slides.length-1;
+  doneSet.add('manage');
+  render();
+}
+function moveSlide(dir){
+  const ni=currentSlide+dir;
+  if(ni<0||ni>=slides.length)return;
+  [slides[currentSlide],slides[ni]]=[slides[ni],slides[currentSlide]];
+  currentSlide=ni;
+  render();
+}
+
+// 放映
+let showIdx=0;
+function startSlideshow(){
+  doneSet.add('show');
+  showIdx=0;
+  document.getElementById('slideshow').classList.add('show');
+  renderShowSlide();
+  document.addEventListener('keydown',exitSlideshow);
+}
+function exitSlideshow(e){
+  if(e.key==='Escape'){
+    document.getElementById('slideshow').classList.remove('show');
+    document.removeEventListener('keydown',exitSlideshow);
+    render();
+  } else if(e.key==='ArrowRight'||e.key===' '){
+    e.preventDefault();
+    nextSlideShow();
+  } else if(e.key==='ArrowLeft'){
+    e.preventDefault();
+    showIdx=Math.max(0,showIdx-1);
+    renderShowSlide();
+  }
+}
+function nextSlideShow(){
+  if(showIdx<slides.length-1){showIdx++;renderShowSlide()}
+  else{
+    document.getElementById('slideshow').classList.remove('show');
+    document.removeEventListener('keydown',exitSlideshow);
+    render();
+  }
+}
+function renderShowSlide(){
+  const s=slides[showIdx];
+  const el=document.getElementById('showSlide');
+  document.getElementById('showCounter').textContent=`${showIdx+1} / ${slides.length}`;
+  document.getElementById('showProgress').style.width=((showIdx+1)/slides.length*100)+'%';
+  // 切换动画
+  el.style.animation='';
+  if(s.transition==='fade') el.style.animation='transFade .6s';
+  else if(s.transition==='slide') el.style.animation='transSlide .5s';
+  else if(s.transition==='zoom') el.style.animation='transZoom .5s';
+  else if(s.transition==='flip') el.style.animation='transFlip .6s';
+  else if(s.transition==='push') el.style.animation='transPush .5s';
+  el.style.background=s.bgColor;
+  el.style.color=s.textColor;
+  let inner='';
+  if(s.layout==='title'){
+    inner=`<h1>${s.title}</h1>${s.subtitle?`<p style="font-size:22px;color:${s.textColor};margin-top:16px;opacity:.7">${s.subtitle}</p>`:''}`;
+  } else if(s.layout==='content'){
+    inner=`<h2>${s.title}</h2><p style="white-space:pre-line;font-size:20px;line-height:2">${s.content||''}</p>`;
+  } else if(s.layout==='end'){
+    inner=`<h1>${s.title}</h1>`;
+  } else {
+    inner=`<p style="color:#ccc">${s.content||''}</p>`;
+  }
+  el.innerHTML=inner;
+}
+
+// 检查
+function checkAll(){
+  const results=[];
+  // 版式修改
+  const layouts=new Set(slides.map(s=>s.layout));
+  results.push({id:'layout',label:'修改幻灯片版式',pass:doneSet.has('layout')||layouts.size>1});
+  // 编辑文字
+  const edited=slides.some(s=>s.title!=='人工智能技术与应用'&&s.title!=='AI发展历程'&&s.title!=='核心技术方向'&&s.title!=='谢谢观看'&&s.title!=='新幻灯片');
+  results.push({id:'edit',label:'编辑幻灯片文字',pass:edited||doneSet.has('edit')});
+  // 主题
+  const bgSet=new Set(slides.map(s=>s.bgColor));
+  results.push({id:'theme',label:'应用主题配色',pass:doneSet.has('theme')||(bgSet.size>1&&!bgSet.has('#ffffff'))||[...bgSet].some(b=>b!=='#ffffff')});
+  // 母版
+  results.push({id:'master',label:'设置母版格式',pass:doneSet.has('master')||masterStyle!=='default'});
+  // 动画
+  const hasAnim=slides.some(s=>s.animations.length>0);
+  results.push({id:'anim',label:'添加动画效果',pass:doneSet.has('anim')||hasAnim});
+  // 切换
+  const hasTrans=slides.some(s=>s.transition&&s.transition!=='none');
+  results.push({id:'transition',label:'设置切换效果',pass:doneSet.has('transition')||hasTrans});
+  // 管理
+  results.push({id:'manage',label:'新建/复制/删除幻灯片',pass:doneSet.has('manage')||slides.length!==DEFAULT_SLIDES.length});
+  // 放映
+  results.push({id:'show',label:'F5放映演示',pass:doneSet.has('show')});
+
+  let passCount=results.filter(r=>r.pass).length;
+  results.forEach(r=>{if(r.pass)doneSet.add(r.id)});
+  let html=results.map(r=>`<div class="check-item ${r.pass?'pass':'fail'}"><span>${r.pass?'✓':'✗'} ${r.label}</span><span>${r.pass?'✓':'✗'}</span></div>`).join('');
+  document.getElementById('checkPanel').classList.add('show');
+  document.getElementById('checkResult').innerHTML=html;
+  document.getElementById('checkSummary').innerHTML=`共 <strong>${results.length}</strong> 项任务，已完成 <strong>${passCount}</strong> 项${passCount===results.length?' 🎉 全部通过！':'，继续加油！'}`;
+  render();
+  document.getElementById('checkPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function resetSlides(){
+  if(!confirm('确认重置所有幻灯片？已完成的任务进度将清空。'))return;
+  slides=JSON.parse(JSON.stringify(DEFAULT_SLIDES));
+  currentSlide=0;
+  doneSet.clear();
+  masterStyle='default';
+  document.getElementById('checkPanel').classList.remove('show');
+  render();
+}
+
+// 提示
+const TASK_HINTS={
+  layout:{title:'修改幻灯片版式',desc:'为幻灯片选择不同的版式：标题页、内容页、空白页、结束页',steps:'1. 选中要修改的幻灯片\n2. 点击Ribbon工具栏中的版式按钮（标题页/内容页/空白页/结束页）\n3. 或在右侧"幻灯片属性"面板的"版式"下拉框选择'},
+  edit:{title:'编辑幻灯片文字',desc:'直接点击幻灯片中的文字进行编辑',steps:'1. 点击中间幻灯片编辑区中的标题或内容文字\n2. 文字变为可编辑状态，直接修改\n3. 修改后自动保存，点击其他位置退出编辑'},
+  theme:{title:'应用主题配色',desc:'为所有幻灯片统一应用主题配色方案',steps:'1. 点击Ribbon工具栏中的主题按钮（默认/蓝色/绿色/紫色/深色/暖色）\n2. 所有幻灯片背景色和文字色统一改变\n3. 或在右侧属性面板单独修改每张幻灯片的背景色和文字色'},
+  master:{title:'设置母版格式',desc:'通过设置母版统一所有幻灯片的格式',steps:'1. 在右侧"幻灯片母版"面板中选择母版样式\n2. 默认母版：白底黑字\n3. LOGO母版：右下角添加标识\n4. 页脚母版：底部添加页码\n5. 母版设置后对所有幻灯片生效'},
+  anim:{title:'添加动画效果',desc:'为幻灯片中的元素添加进入动画',steps:'1. 选中要添加动画的幻灯片\n2. 点击Ribbon工具栏中的动画按钮（淡入/上滑/缩放/旋转/弹跳）\n3. 或在右侧"动画效果"面板中查看已添加的动画\n4. 放映时动画会自动播放'},
+  transition:{title:'设置切换效果',desc:'为幻灯片设置页面切换效果',steps:'1. 选中要设置切换的幻灯片\n2. 在右侧属性面板"切换效果"下拉框选择\n3. 可选：无/淡出/滑动/缩放/翻转/推进\n4. 或在Ribbon工具栏的切换下拉框选择\n5. 放映时翻页会播放切换动画'},
+  manage:{title:'新建/复制/删除幻灯片',desc:'管理幻灯片：新建、复制、删除、移动',steps:'1. 新建：点击左侧列表底部的"+ 新建幻灯片"\n2. 复制：在右侧"幻灯片操作"中点"复制幻灯片"\n3. 删除：鼠标悬停在左侧缩略图上，点右上角×按钮\n4. 移动：在右侧"幻灯片操作"中点上移/下移'},
+  show:{title:'F5放映演示',desc:'从头开始放映幻灯片',steps:'1. 点击右上角"F5 放映"按钮\n2. 或按键盘F5键\n3. 放映时点击鼠标或按→/空格翻到下一页\n4. 按←翻到上一页\n5. 按ESC退出放映模式\n6. 顶部进度条显示放映进度'},
+};
+
+function showTaskHint(id){
+  const h=TASK_HINTS[id];
+  if(!h)return;
+  document.getElementById('hintTitle').textContent=h.title;
+  document.getElementById('hintDesc').textContent=h.desc;
+  document.getElementById('hintSteps').textContent=h.steps;
+  document.getElementById('hintModal').classList.add('show');
+}
+function closeHint(){document.getElementById('hintModal').classList.remove('show')}
+
+// F5快捷键
+document.addEventListener('keydown',e=>{
+  if(e.key==='F5'){e.preventDefault();startSlideshow()}
+});
+
+render();
+</script>
+<style>
+@keyframes transFade{from{opacity:0}to{opacity:1}}
+@keyframes transSlide{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes transZoom{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes transFlip{from{transform:rotateY(90deg);opacity:0}to{transform:rotateY(0);opacity:1}}
+@keyframes transPush{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes slideLeft{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes zoomIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes rotateIn{from{transform:rotate(-15deg) scale(.9);opacity:0}to{transform:rotate(0) scale(1);opacity:1}}
+@keyframes bounceIn{0%{transform:scale(.3);opacity:0}50%{transform:scale(1.1)}70%{transform:scale(.95)}100%{transform:scale(1);opacity:1}}
+</style>
+</body>
+</html>

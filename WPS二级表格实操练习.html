@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>WPS表格 · 实操练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',sans-serif;background:#f0f4f8;color:#333;min-height:100vh}
+.app{max-width:1200px;margin:0 auto;padding:16px}
+/* 顶栏 */
+.top-bar{background:linear-gradient(135deg,#27ae60,#219a52);color:#fff;border-radius:12px;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.top-bar h1{font-size:20px}
+.top-bar .info{display:flex;gap:12px;font-size:13px;align-items:center}
+.top-bar .info span{background:rgba(255,255,255,.2);padding:3px 12px;border-radius:14px}
+.top-bar .back{background:rgba(255,255,255,.2);padding:6px 16px;border-radius:14px;cursor:pointer;border:none;color:#fff;font-size:13px;text-decoration:none}
+/* 任务面板 */
+.task-panel{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.task-panel h3{color:#27ae60;margin-bottom:10px;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+.task-panel h3 .prog{font-size:13px;color:#888;font-weight:400}
+.tasks-row{display:flex;flex-wrap:wrap;gap:8px}
+.task-tag{padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;border:2px solid #e0e7ef;background:#fff;transition:all .2s;display:flex;align-items:center;gap:4px}
+.task-tag:hover{border-color:#27ae60}
+.task-tag.done{border-color:#27ae60;background:#edf8ed;color:#27ae60}
+.task-tag .chk{display:none;font-weight:700}
+.task-tag.done .chk{display:inline}
+/* 表格编辑器 */
+.sheet-wrap{background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.06);overflow:hidden;margin-bottom:16px}
+.formula-bar{display:flex;align-items:center;border-bottom:1px solid #e0e0e0;background:#fafafa;padding:6px 10px;font-size:13px;gap:8px}
+.formula-bar .cell-ref{background:#fff;border:1px solid #ddd;padding:4px 10px;border-radius:6px;width:70px;text-align:center;font-weight:700;color:#27ae60}
+.formula-bar .fx{color:#27ae60;font-weight:700;font-style:italic;font-size:14px}
+.formula-bar input{border:1px solid #ddd;padding:5px 10px;border-radius:6px;flex:1;font-size:13px;font-family:'Consolas','Microsoft YaHei',monospace}
+.formula-bar input:focus{outline:none;border-color:#27ae60;box-shadow:0 0 0 2px rgba(39,174,96,.15)}
+/* 表格主体 */
+.sheet{overflow:auto;max-height:520px;position:relative}
+table.sheet-table{border-collapse:collapse;width:max-content;min-width:100%}
+.sheet-table th,.sheet-table td{border:1px solid #d0d7de;padding:3px 8px;font-size:13px;min-width:75px;max-width:200px;height:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-table th{background:#f6f8fa;font-weight:600;color:#555;position:sticky;top:0;z-index:1;text-align:center}
+.sheet-table th.col-hdr{min-width:75px;width:75px;cursor:pointer}
+.sheet-table th.col-hdr:hover{background:#e8f0fe}
+.sheet-table th.row-hdr{background:#f6f8fa;min-width:36px;width:36px;text-align:center;color:#999;position:sticky;left:0;z-index:2;cursor:pointer}
+.sheet-table th.row-hdr:hover{background:#e8f0fe}
+.sheet-table th.corner{position:sticky;top:0;left:0;z-index:3}
+.sheet-table td{background:#fff;cursor:cell;position:relative}
+.sheet-table td.selected{outline:2px solid #27ae60;outline-offset:-1px;z-index:1;background:#f0fff8}
+.sheet-table td.editing{padding:0}
+.sheet-table td.editing input{width:100%;height:100%;border:2px solid #27ae60;padding:2px 8px;font-size:13px;font-family:inherit;outline:none;background:#fff}
+.sheet-table td.formula-cell{background:#f0f8ff;color:#27ae60}
+.sheet-table td.hidden-row{display:none}
+.sheet-table td.bold-text{font-weight:700}
+.sheet-table td.highlight{background:#fff3cd}
+/* 底部工具栏 */
+.bottom-bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid #e0e0e0;background:#fafafa;flex-wrap:wrap}
+.bottom-bar button{padding:6px 14px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;transition:all .12s;display:flex;align-items:center;gap:3px}
+.bottom-bar button:hover{background:#edf8ed;border-color:#27ae60}
+.bottom-bar .sep{width:1px;height:20px;background:#ddd;margin:0 4px}
+.sheet-tabs{display:flex;gap:2px;margin-left:auto}
+.sheet-tab{padding:5px 16px;border:1px solid #ddd;border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;font-size:12px;background:#f6f8fa;transition:all .12s}
+.sheet-tab:hover{background:#edf8ed}
+.sheet-tab.active{background:#fff;border-color:#27ae60;color:#27ae60;font-weight:600}
+/* 函数面板 */
+.func-panel{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.func-panel h3{color:#27ae60;margin-bottom:10px;font-size:15px}
+.func-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.func-item{padding:10px 14px;border:1px solid #e0e7ef;border-radius:8px;cursor:pointer;font-size:13px;transition:all .12s}
+.func-item:hover{border-color:#27ae60;background:#f0fff0;transform:translateY(-1px)}
+.func-item .fname{font-weight:700;color:#27ae60;font-size:14px}
+.func-item .fdesc{color:#888;font-size:11px;margin-top:2px}
+/* 检查面板 */
+.check-panel{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.05);margin-bottom:16px;display:none}
+.check-panel.show{display:block}
+.check-panel h3{color:#27ae60;margin-bottom:10px}
+.check-summary{font-size:14px;color:#888;margin-bottom:10px}
+.check-summary strong{color:#27ae60}
+.check-item{padding:8px 12px;margin:4px 0;border-radius:8px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.check-item.pass{background:#edf8ed;color:#27ae60}
+.check-item.fail{background:#fdeaea;color:#e74c3c}
+/* 图表/透视表区域 */
+.chart-area,.pivot-area{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,.05);display:none}
+.chart-area.show,.pivot-area.show{display:block}
+.chart-area h3,.pivot-area h3{color:#27ae60;margin-bottom:12px;font-size:15px}
+.pivot-table{border-collapse:collapse;width:100%;font-size:13px}
+.pivot-table th,.pivot-table td{border:1px solid #ddd;padding:8px 12px;text-align:center}
+.pivot-table th{background:#f6f8fa;font-weight:600;color:#555}
+/* 提示弹窗 */
+.hint-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center}
+.hint-modal.show{display:flex}
+.hint-box{background:#fff;border-radius:12px;padding:28px;max-width:500px;width:90%;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.hint-box h4{color:#27ae60;margin-bottom:10px;font-size:16px}
+.hint-box .hint-desc{font-size:14px;line-height:1.8;margin-bottom:12px;color:#555}
+.hint-box .hint-formula{background:#f0fff0;border:1px solid #27ae60;border-radius:6px;padding:10px 14px;font-family:Consolas,monospace;font-size:13px;color:#27ae60;margin-bottom:12px}
+.hint-box .hint-steps{background:#fafafa;border-left:3px solid #27ae60;padding:12px 16px;border-radius:0 8px 8px 0;font-size:13px;line-height:1.8;color:#666;margin-bottom:16px;white-space:pre-line}
+.hint-box button{padding:8px 24px;background:#27ae60;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top-bar">
+    <h1>WPS表格 · 实操练习</h1>
+    <div class="info">
+      <a class="back" href="WPS二级练习中心.html">← 返回</a>
+      <span id="sheetName">学生成绩表</span>
+      <span id="doneCount">完成 0/12</span>
+      <span id="timer">00:00</span>
+    </div>
+  </div>
+
+  <!-- 任务面板 -->
+  <div class="task-panel">
+    <h3>操作任务 <span class="prog">点击任务查看提示，在表格或公式栏完成操作，最后点"检查"</span></h3>
+    <div class="tasks-row" id="taskTags"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="checkAll()" style="padding:8px 20px;border:none;background:#27ae60;color:#fff;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600">检查完成情况</button>
+      <button onclick="resetData()" style="padding:8px 20px;border:1px solid #ddd;background:#fff;border-radius:8px;cursor:pointer;font-size:14px">重置数据</button>
+    </div>
+  </div>
+
+  <!-- 表格编辑器 -->
+  <div class="sheet-wrap">
+    <div class="formula-bar">
+      <span class="cell-ref" id="cellRef">A1</span>
+      <span class="fx">fx</span>
+      <input type="text" id="formulaInput" placeholder="输入内容或公式（如 =SUM(D2:H2)），按回车确认" onkeydown="if(event.key==='Enter')applyFormula(this.value)">
+    </div>
+    <div class="sheet">
+      <table class="sheet-table" id="sheetTable"></table>
+    </div>
+    <div class="bottom-bar">
+      <button onclick="doSort()" title="按总分降序">↓ 排序</button>
+      <button onclick="doFilter()" title="筛选一班">筛选</button>
+      <button onclick="doChart()" title="生成柱状图">📊 图表</button>
+      <button onclick="doPivot()" title="分类汇总">汇总</button>
+      <button onclick="doCondFormat()" title="条件格式">条件格式</button>
+      <button onclick="clearFilter()" title="清除筛选/隐藏">显示全部</button>
+      <div class="sep"></div>
+      <button onclick="fillDown()" title="向下填充">向下填充</button>
+      <div class="sheet-tabs">
+        <span class="sheet-tab active" onclick="switchSheet(0)">成绩表</span>
+        <span class="sheet-tab" onclick="switchSheet(1)">汇总表</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 函数速查 -->
+  <div class="func-panel">
+    <h3>常用函数速查（点击插入到当前单元格）</h3>
+    <div class="func-grid">
+      <div class="func-item" onclick="insertFunc('SUM')"><div class="fname">SUM</div><div class="fdesc">求和 =SUM(D2:H2)</div></div>
+      <div class="func-item" onclick="insertFunc('AVERAGE')"><div class="fname">AVERAGE</div><div class="fdesc">求平均 =AVERAGE(D2:H2)</div></div>
+      <div class="func-item" onclick="insertFunc('IF')"><div class="fname">IF</div><div class="fdesc">条件判断 =IF(I2>=85,"优秀","及格")</div></div>
+      <div class="func-item" onclick="insertFunc('MAX')"><div class="fname">MAX</div><div class="fdesc">最大值 =MAX(D2:H2)</div></div>
+      <div class="func-item" onclick="insertFunc('MIN')"><div class="fname">MIN</div><div class="fdesc">最小值 =MIN(D2:H2)</div></div>
+      <div class="func-item" onclick="insertFunc('COUNTIF')"><div class="fname">COUNTIF</div><div class="fdesc">条件计数 =COUNTIF(C2:C11,"一班")</div></div>
+      <div class="func-item" onclick="insertFunc('RANK')"><div class="fname">RANK</div><div class="fdesc">排名 =RANK(I2,I2:I11)</div></div>
+      <div class="func-item" onclick="insertFunc('VLOOKUP')"><div class="fname">VLOOKUP</div><div class="fdesc">查找 =VLOOKUP("2024003",A2:K11,5,0)</div></div>
+    </div>
+  </div>
+
+  <!-- 图表 -->
+  <div class="chart-area" id="chartArea">
+    <h3>学生成绩柱状图</h3>
+    <canvas id="chartCanvas" width="900" height="380" style="background:#fff;border-radius:8px;max-width:100%"></canvas>
+  </div>
+
+  <!-- 透视表 -->
+  <div class="pivot-area" id="pivotArea">
+    <h3>班级分类汇总</h3>
+    <div id="pivotContent"></div>
+  </div>
+
+  <!-- 检查结果 -->
+  <div class="check-panel" id="checkPanel">
+    <h3>检查结果</h3>
+    <div class="check-summary" id="checkSummary"></div>
+    <div id="checkResult"></div>
+  </div>
+</div>
+
+<!-- 提示弹窗 -->
+<div class="hint-modal" id="hintModal">
+  <div class="hint-box">
+    <h4 id="hintTitle"></h4>
+    <div class="hint-desc" id="hintDesc"></div>
+    <div class="hint-formula" id="hintFormula"></div>
+    <div class="hint-steps" id="hintSteps"></div>
+    <button onclick="closeHint()">知道了</button>
+  </div>
+</div>
+
+<script>
+// ===== 数据 =====
+const RAW_DATA = [
+  ['学号','姓名','班级','语文','数学','英语','物理','化学','总分','平均分','等级','排名'],
+  ['2024001','张三','一班',85,92,78,88,90,'','','',''],
+  ['2024002','李四','一班',76,88,90,72,85,'','','',''],
+  ['2024003','王五','二班',92,65,88,95,78,'','','',''],
+  ['2024004','赵六','一班',60,95,72,88,92,'','','',''],
+  ['2024005','孙七','二班',88,76,95,60,88,'','','',''],
+  ['2024006','周八','二班',72,88,65,92,76,'','','',''],
+  ['2024007','吴九','三班',95,60,88,76,95,'','','',''],
+  ['2024008','郑十','三班',78,92,60,65,88,'','','',''],
+  ['2024009','钱一','三班',88,72,92,95,60,'','','',''],
+  ['2024010','陈二','一班',65,95,76,88,72,'','','',''],
+];
+const ROWS=12, COLS=12;
+let grid=[];
+let selR=1, selC=0;
+let editing=false;
+let doneSet=new Set();
+let hiddenRows=new Set();
+let currentSheet=0;
+
+function initGrid(){
+  grid=[];
+  for(let r=0;r<ROWS;r++){
+    grid[r]=[];
+    for(let c=0;c<COLS;c++){
+      if(r<RAW_DATA.length && c<RAW_DATA[r].length){
+        grid[r][c]={value:RAW_DATA[r][c],formula:'',display:RAW_DATA[r][c],bold:false};
+      } else {
+        grid[r][c]={value:'',formula:'',display:'',bold:false};
+      }
+    }
+  }
+  hiddenRows.clear();
+}
+
+// 列名
+function colName(c){let s='';let n=c;while(n>=0){s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)-1}return s}
+function parseRef(ref){ref=ref.toUpperCase();let c=0,i=0;while(i<ref.length&&ref[i]>='A'&&ref[i]<='Z'){c=c*26+(ref.charCodeAt(i)-65)+1;i++}return[parseInt(ref.substring(i))-1,c-1]}
+
+// 公式引擎
+function evalFormula(f,r,c){
+  if(!f.startsWith('=')) return f;
+  let expr=f.substring(1);
+  try{
+    // SUM(range)
+    expr=expr.replace(/SUM\(([^)]+)\)/gi,(_,rng)=>{
+      let sum=0;
+      parseRange(rng).forEach(([rr,cc])=>{sum+=parseFloat(grid[rr]?.[cc]?.display)||0});
+      return sum;
+    });
+    // AVERAGE(range)
+    expr=expr.replace(/AVERAGE\(([^)]+)\)/gi,(_,rng)=>{
+      let s=0,n=0;
+      parseRange(rng).forEach(([rr,cc])=>{const v=parseFloat(grid[rr]?.[cc]?.display);if(!isNaN(v)){s+=v;n++}});
+      return n?Math.round(s/n*100)/100:0;
+    });
+    // MAX/MIN
+    expr=expr.replace(/MAX\(([^)]+)\)/gi,(_,rng)=>{
+      let mx=-Infinity;parseRange(rng).forEach(([rr,cc])=>{mx=Math.max(mx,parseFloat(grid[rr]?.[cc]?.display)||0)});
+      return mx===-Infinity?0:mx;
+    });
+    expr=expr.replace(/MIN\(([^)]+)\)/gi,(_,rng)=>{
+      let mn=Infinity;parseRange(rng).forEach(([rr,cc])=>{mn=Math.min(mn,parseFloat(grid[rr]?.[cc]?.display)||0)});
+      return mn===Infinity?0:mn;
+    });
+    // COUNTIF(range,cond)
+    expr=expr.replace(/COUNTIF\(([^,]+),([^)]+)\)/gi,(_,rng,cond)=>{
+      let cnt=0;cond=cond.replace(/"/g,'');
+      let op='=',val=cond;
+      const m=cond.match(/(>=|<=|<>|>|<|=)(.+)/);
+      if(m){op=m[1];val=m[2]}
+      parseRange(rng).forEach(([rr,cc])=>{
+        const v=grid[rr]?.[cc]?.display;
+        if(v===undefined||v==='')return;
+        const nv=parseFloat(v);
+        switch(op){
+          case '=':if(String(v)===val||nv===parseFloat(val))cnt++;break;
+          case '>':if(!isNaN(nv)&&nv>parseFloat(val))cnt++;break;
+          case '<':if(!isNaN(nv)&&nv<parseFloat(val))cnt++;break;
+          case '>=':if(!isNaN(nv)&&nv>=parseFloat(val))cnt++;break;
+          case '<=':if(!isNaN(nv)&&nv<=parseFloat(val))cnt++;break;
+          case '<>':if(String(v)!==val&&nv!==parseFloat(val))cnt++;break;
+        }
+      });
+      return cnt;
+    });
+    // RANK(num,range)
+    expr=expr.replace(/RANK\(([^,]+),([^)]+)\)/gi,(_,num,rng)=>{
+      const nv=parseFloat(resolveRef(num));
+      let arr=[];parseRange(rng).forEach(([rr,cc])=>{const v=parseFloat(grid[rr]?.[cc]?.display);if(!isNaN(v))arr.push(v)});
+      arr.sort((a,b)=>b-a);
+      return arr.indexOf(nv)+1;
+    });
+    // VLOOKUP(val,range,col,exact)
+    expr=expr.replace(/VLOOKUP\(([^,]+),([^,]+),([^,]+),([^)]+)\)/gi,(_,val,rng,col,exact)=>{
+      const kv=resolveRef(val).replace(/"/g,'');
+      const ci=parseInt(resolveRef(col))-1;
+      const cells=parseRange(rng);
+      // 找第一列匹配
+      if(cells.length>0){
+        const startR=cells[0][0], endR=cells[cells.length-1][0];
+        for(let rr=startR;rr<=endR;rr++){
+          if(String(grid[rr]?.[cells[0][1]]?.display)===String(kv)){
+            return grid[rr]?.[cells[0][1]+ci]?.display||'';
+          }
+        }
+      }
+      return '#N/A';
+    });
+    // IF(cond,a,b) - 嵌套处理
+    expr=resolveIf(expr);
+    // 单元格引用
+    expr=expr.replace(/\b([A-Z]+\d+)\b/g,ref=>{
+      const[rr,cc]=parseRef(ref);
+      const v=grid[rr]?.[cc]?.display;
+      if(v===undefined||v==='')return '0';
+      const nv=parseFloat(v);
+      return isNaN(nv)?'"'+v+'"':v;
+    });
+    // 字符串保留
+    const result=Function('"use strict";return('+expr+')')();
+    return isNaN(result)?f:Math.round(result*100)/100;
+  }catch(e){return f}
+}
+
+function resolveIf(expr){
+  // 简化处理：一层IF
+  const m=expr.match(/IF\(([^,]+),([^,]+),([^)]+)\)/i);
+  if(!m) return expr;
+  const cond=m[1],v1=m[2],v2=m[3];
+  // 替换单元格引用
+  let condEval=cond.replace(/\b([A-Z]+\d+)\b/g,ref=>{
+    const[rr,cc]=parseRef(ref);
+    const v=grid[rr]?.[cc]?.display;
+    return isNaN(parseFloat(v))?('"'+v+'"'):v;
+  });
+  try{
+    const result=Function('"use strict";return('+condEval+')')()?v1:v2;
+    return expr.replace(/IF\([^,]+,[^,]+,[^)]+\)/i, result.replace(/"/g,''));
+  }catch(e){
+    return expr.replace(/IF\([^,]+,[^,]+,[^)]+\)/i, v2.replace(/"/g,''));
+  }
+}
+
+function resolveRef(s){
+  s=s.trim();
+  if(s.startsWith('"')&&s.endsWith('"'))return s.slice(1,-1);
+  const[rr,cc]=parseRef(s);
+  return grid[rr]?.[cc]?.display||'0';
+}
+
+function parseRange(rng){
+  rng=rng.trim();
+  const parts=rng.split(':');
+  if(parts.length===1){
+    const[rr,cc]=parseRef(parts[0]);
+    return[[rr,cc]];
+  }
+  const[r1,c1]=parseRef(parts[0]);
+  const[r2,c2]=parseRef(parts[1]);
+  const cells=[];
+  for(let r=Math.min(r1,r2);r<=Math.max(r1,r2);r++)
+    for(let c=Math.min(c1,c2);c<=Math.max(c1,c2);c++)
+      cells.push([r,c]);
+  return cells;
+}
+
+function recalc(){
+  for(let r=1;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const cell=grid[r][c];
+      if(cell.formula&&cell.formula.startsWith('=')){
+        cell.display=String(evalFormula(cell.formula,r,c));
+      } else {
+        cell.display=cell.value;
+      }
+    }
+  }
+}
+
+// ===== 渲染 =====
+const TASKS=[
+  {id:'sum',title:'SUM求总分'},
+  {id:'avg',title:'AVERAGE求平均分'},
+  {id:'if',title:'IF判断等级'},
+  {id:'rank',title:'RANK排名'},
+  {id:'sort',title:'按总分排序'},
+  {id:'filter',title:'筛选一班'},
+  {id:'countif',title:'COUNTIF统计人数'},
+  {id:'chart',title:'创建柱状图'},
+  {id:'pivot',title:'分类汇总'},
+  {id:'condfmt',title:'条件格式(≥90加粗)'},
+  {id:'vlookup',title:'VLOOKUP查询'},
+  {id:'fill',title:'向下填充'},
+];
+
+function render(){
+  recalc();
+  // 任务标签
+  const tags=document.getElementById('taskTags');
+  tags.innerHTML=TASKS.map(t=>`<div class="task-tag ${doneSet.has(t.id)?'done':''}" onclick="showTaskHint('${t.id}')"><span class="chk">✓ </span>${t.title}</div>`).join('');
+  document.getElementById('doneCount').textContent=`完成 ${doneSet.size}/${TASKS.length}`;
+  // 表格
+  renderSheet();
+  // 公式栏
+  const cell=grid[selR]?.[selC];
+  document.getElementById('cellRef').textContent=colName(selC)+(selR+1);
+  document.getElementById('formulaInput').value=cell?.formula||cell?.value||'';
+}
+
+function renderSheet(){
+  const tbl=document.getElementById('sheetTable');
+  let html='<thead><tr><th class="corner"></th>';
+  for(let c=0;c<COLS;c++) html+=`<th class="col-hdr" onclick="selectCol(${c})">${colName(c)}</th>`;
+  html+='</tr></thead><tbody>';
+  for(let r=0;r<ROWS;r++){
+    const hidden=hiddenRows.has(r)&&r>0;
+    html+=`<tr class="${hidden?'hidden-row':''}"><th class="row-hdr" onclick="selectRow(${r})">${r+1}</th>`;
+    for(let c=0;c<COLS;c++){
+      const cell=grid[r]?.[c];
+      const sel=r===selR&&c===selC;
+      const isFormula=cell?.formula?.startsWith('=');
+      const cls=[sel?'selected':'',isFormula?'formula-cell':'',cell?.bold?'bold-text':''].filter(x=>x).join(' ');
+      const display=cell?.display||'';
+      if(editing&&sel){
+        html+=`<td class="editing"><input type="text" id="editInput" value="${escapeHtml(cell?.value||'')}" onkeydown="editKey(event,${r},${c})" onblur="commitEdit(${r},${c},this.value)" autofocus></td>`;
+      } else {
+        html+=`<td class="${cls}" onclick="selectCell(${r},${c})" ondblclick="startEdit(${r},${c})">${escapeHtml(display)}</td>`;
+      }
+    }
+    html+='</tr>';
+  }
+  html+='</tbody>';
+  tbl.innerHTML=html;
+}
+
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function selectCell(r,c){selR=r;selC=c;editing=false;render()}
+function selectRow(r){selR=r;selC=0;editing=false;render()}
+function selectCol(c){selR=1;selC=c;editing=false;render()}
+function startEdit(r,c){selR=r;selC=c;editing=true;render();setTimeout(()=>{const el=document.getElementById('editInput');if(el)el.focus();},10)}
+function editKey(e,r,c){
+  if(e.key==='Enter'){e.preventDefault();commitEdit(r,c,e.target.value)}
+  else if(e.key==='Escape'){editing=false;render()}
+}
+function commitEdit(r,c,val){
+  editing=false;
+  const cell=grid[r][c];
+  if(val.startsWith('=')){
+    cell.formula=val;cell.value=val;
+  } else {
+    cell.formula='';cell.value=val;
+  }
+  recalc();render();
+}
+function applyFormula(val){
+  if(selR<0)return;
+  const cell=grid[selR][selC];
+  if(val.startsWith('=')){cell.formula=val;cell.value=val}
+  else{cell.formula='';cell.value=val}
+  recalc();render();
+}
+
+function insertFunc(name){
+  const r=selR+1;
+  const templates={
+    'SUM':`=SUM(D${r}:H${r})`,
+    'AVERAGE':`=AVERAGE(D${r}:H${r})`,
+    'IF':`=IF(I${r}>=85,"优秀",IF(I${r}>=70,"良好",IF(I${r}>=60,"及格","不及格")))`,
+    'MAX':`=MAX(D${r}:H${r})`,
+    'MIN':`=MIN(D${r}:H${r})`,
+    'COUNTIF':`=COUNTIF(C2:C11,"一班")`,
+    'RANK':`=RANK(I${r},$I$2:$I$11)`,
+    'VLOOKUP':`=VLOOKUP("2024003",A2:L11,6,0)`,
+  };
+  const tpl=templates[name]||`=${name}()`;
+  document.getElementById('formulaInput').value=tpl;
+  applyFormula(tpl);
+}
+
+function fillDown(){
+  if(selR<1)return;
+  const src=grid[selR][selC];
+  for(let r=selR+1;r<ROWS;r++){
+    // 调整公式中的行号
+    let formula=src.formula;
+    if(formula){
+      formula=formula.replace(/(\d+)/g,(m)=>String(parseInt(m)+(r-selR)));
+    }
+    grid[r][selC]={value:formula||src.value,formula:formula||'',display:'',bold:false};
+  }
+  doneSet.add('fill');
+  recalc();render();
+  alert('已向下填充到最后一行');
+}
+
+function doSort(){
+  const dataRows=grid.slice(1).filter(r=>r[0].value);
+  dataRows.sort((a,b)=>{
+    const va=parseFloat(a[8].display)||0;
+    const vb=parseFloat(b[8].display)||0;
+    return vb-va;
+  });
+  grid=[grid[0],...dataRows];
+  while(grid.length<ROWS)grid.push(Array.from({length:COLS},()=>({value:'',formula:'',display:'',bold:false})));
+  hiddenRows.clear();
+  doneSet.add('sort');
+  render();
+}
+
+function doFilter(){
+  hiddenRows.clear();
+  for(let r=1;r<ROWS;r++){
+    if(grid[r][2]?.value!=='一班') hiddenRows.add(r);
+  }
+  doneSet.add('filter');
+  render();
+  alert('已筛选出"一班"学生（其他行已隐藏，点"显示全部"恢复）');
+}
+
+function clearFilter(){
+  hiddenRows.clear();
+  render();
+}
+
+function doCondFormat(){
+  for(let r=1;r<ROWS;r++){
+    for(let c=3;c<8;c++){
+      const v=parseFloat(grid[r][c]?.display);
+      if(!isNaN(v)&&v>=90) grid[r][c].bold=true;
+    }
+  }
+  doneSet.add('condfmt');
+  render();
+  alert('已将成绩≥90的单元格设为加粗');
+}
+
+function doChart(){
+  doneSet.add('chart');
+  render();
+  document.getElementById('chartArea').classList.add('show');
+  drawChart();
+}
+
+function drawChart(){
+  const canvas=document.getElementById('chartCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=900;canvas.height=380;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,900,380);
+  let names=[],scores=[];
+  for(let r=1;r<ROWS;r++){
+    if(grid[r][1]?.value&&!hiddenRows.has(r)){
+      names.push(grid[r][1].value);
+      scores.push(parseFloat(grid[r][8]?.display)||0);
+    }
+  }
+  const max=Math.max(...scores,100);
+  const barW=Math.min(55,700/names.length-12);
+  const startX=80;
+  // 标题
+  ctx.fillStyle='#333';ctx.font='bold 16px Microsoft YaHei';ctx.textAlign='center';
+  ctx.fillText('学生总分柱状图',450,25);
+  // Y轴
+  ctx.strokeStyle='#e0e0e0';ctx.lineWidth=1;
+  ctx.fillStyle='#999';ctx.font='11px Microsoft YaHei';ctx.textAlign='right';
+  for(let i=0;i<=5;i++){
+    const y=50+i*55;
+    ctx.beginPath();ctx.moveTo(startX,y);ctx.lineTo(820,y);ctx.stroke();
+    ctx.fillText(Math.round(max-max*i/5),startX-8,y+4);
+  }
+  // 柱子
+  const colors=['#4a90d9','#e67e22','#27ae60','#e74c3c','#9b59b6','#1abc9c','#f39c12','#3498db','#e74c3c','#2ecc71'];
+  ctx.textAlign='center';
+  names.forEach((n,i)=>{
+    const x=startX+i*(740/names.length)+740/names.length/2-barW/2;
+    const h=(scores[i]/max)*275;
+    // 渐变
+    const grad=ctx.createLinearGradient(x,300-h,x,300);
+    grad.addColorStop(0,colors[i%colors.length]);
+    grad.addColorStop(1,colors[i%colors.length]+'88');
+    ctx.fillStyle=grad;
+    ctx.fillRect(x,300-h,barW,h);
+    // 数值
+    ctx.fillStyle='#333';ctx.font='bold 11px Microsoft YaHei';
+    ctx.fillText(scores[i],x+barW/2,295-h);
+    // 姓名
+    ctx.fillStyle='#666';ctx.font='11px Microsoft YaHei';
+    ctx.fillText(n,x+barW/2,320);
+  });
+  // X轴
+  ctx.strokeStyle='#ccc';ctx.beginPath();ctx.moveTo(startX,300);ctx.lineTo(820,300);ctx.stroke();
+}
+
+function doPivot(){
+  doneSet.add('pivot');
+  render();
+  const area=document.getElementById('pivotArea');
+  area.classList.add('show');
+  const groups={};
+  for(let r=1;r<ROWS;r++){
+    const cls=grid[r][2]?.value;
+    if(!cls)continue;
+    if(!groups[cls])groups[cls]={count:0,sum:0,vals:[]};
+    groups[cls].count++;
+    const avg=parseFloat(grid[r][9]?.display);
+    if(!isNaN(avg)){groups[cls].sum+=avg;groups[cls].vals.push(avg)}
+  }
+  let html='<table class="pivot-table"><tr><th>班级</th><th>人数</th><th>平均分</th><th>最高分</th><th>最低分</th></tr>';
+  Object.entries(groups).forEach(([cls,d])=>{
+    const avg=d.vals.length?Math.round(d.sum/d.vals.length*100)/100:0;
+    const mx=Math.max(...d.vals,0);
+    const mn=Math.min(...d.vals,999);
+    html+=`<tr><td style="font-weight:600">${cls}</td><td>${d.count}</td><td>${avg}</td><td>${mx}</td><td>${mn}</td></tr>`;
+  });
+  html+='</table>';
+  document.getElementById('pivotContent').innerHTML=html;
+}
+
+function switchSheet(idx){
+  currentSheet=idx;
+  document.querySelectorAll('.sheet-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  if(idx===1){
+    // 汇总表：自动生成
+    doPivot();
+    document.getElementById('pivotArea').scrollIntoView({behavior:'smooth'});
+  }
+}
+
+function checkAll(){
+  const results=[];
+  // SUM
+  let hasSum=false;
+  for(let r=1;r<ROWS;r++) if(grid[r][8]?.formula?.includes('SUM')||(grid[r][8]?.display&&!isNaN(parseFloat(grid[r][8]?.display))&&grid[r][8]?.display!='0')) hasSum=true;
+  results.push({id:'sum',label:'用SUM函数计算总分',pass:hasSum});
+  // AVERAGE
+  let hasAvg=false;
+  for(let r=1;r<ROWS;r++) if(grid[r][9]?.formula?.includes('AVERAGE')||(grid[r][9]?.display&&!isNaN(parseFloat(grid[r][9]?.display))&&grid[r][9]?.display!='0'&&grid[r][9]?.display!='')) hasAvg=true;
+  results.push({id:'avg',label:'用AVERAGE函数计算平均分',pass:hasAvg});
+  // IF
+  let hasIf=false;
+  for(let r=1;r<ROWS;r++) if(grid[r][10]?.formula?.includes('IF')) hasIf=true;
+  results.push({id:'if',label:'用IF函数判断等级',pass:hasIf});
+  // RANK
+  let hasRank=false;
+  for(let r=1;r<ROWS;r++) if(grid[r][11]?.formula?.includes('RANK')) hasRank=true;
+  results.push({id:'rank',label:'用RANK函数排名',pass:hasRank});
+  // 排序
+  results.push({id:'sort',label:'按总分降序排序',pass:doneSet.has('sort')});
+  // 筛选
+  results.push({id:'filter',label:'筛选出一班学生',pass:doneSet.has('filter')||hiddenRows.size>0});
+  // COUNTIF
+  let hasCountif=false;
+  for(let r=1;r<ROWS;r++) for(let c=0;c<COLS;c++) if(grid[r][c]?.formula?.includes('COUNTIF')) hasCountif=true;
+  results.push({id:'countif',label:'用COUNTIF统计人数',pass:hasCountif||doneSet.has('countif')});
+  // 图表
+  results.push({id:'chart',label:'创建成绩柱状图',pass:doneSet.has('chart')});
+  // 透视表
+  results.push({id:'pivot',label:'按班级分类汇总',pass:doneSet.has('pivot')});
+  // 条件格式
+  let hasBold=false;
+  for(let r=1;r<ROWS;r++) for(let c=3;c<8;c++) if(grid[r][c]?.bold) hasBold=true;
+  results.push({id:'condfmt',label:'条件格式≥90加粗',pass:doneSet.has('condfmt')||hasBold});
+  // VLOOKUP
+  let hasVlookup=false;
+  for(let r=1;r<ROWS;r++) for(let c=0;c<COLS;c++) if(grid[r][c]?.formula?.includes('VLOOKUP')) hasVlookup=true;
+  results.push({id:'vlookup',label:'用VLOOKUP查询',pass:hasVlookup});
+  // 填充
+  results.push({id:'fill',label:'向下填充公式',pass:doneSet.has('fill')});
+
+  let passCount=results.filter(r=>r.pass).length;
+  results.forEach(r=>{if(r.pass)doneSet.add(r.id)});
+  let html=results.map(r=>`<div class="check-item ${r.pass?'pass':'fail'}"><span>${r.pass?'✓':'✗'} ${r.label}</span><span>${r.pass?'✓':'✗'}</span></div>`).join('');
+  document.getElementById('checkPanel').classList.add('show');
+  document.getElementById('checkResult').innerHTML=html;
+  document.getElementById('checkSummary').innerHTML=`共 <strong>${results.length}</strong> 项任务，已完成 <strong>${passCount}</strong> 项${passCount===results.length?' 🎉 全部通过！':'，继续加油！'}`;
+  render();
+  document.getElementById('checkPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function resetData(){
+  if(!confirm('确认重置所有数据？已完成的任务进度将清空。'))return;
+  doneSet.clear();
+  initGrid();
+  document.getElementById('checkPanel').classList.remove('show');
+  document.getElementById('chartArea').classList.remove('show');
+  document.getElementById('pivotArea').classList.remove('show');
+  render();
+}
+
+// 提示
+const HINTS={
+  sum:{title:'用SUM函数计算总分',desc:'在I列（总分列）用SUM函数计算每个学生5科总分',formula:'=SUM(D2:H2)',steps:'1. 点击I2单元格\n2. 在公式栏输入 =SUM(D2:H2)\n3. 按回车确认\n4. 再次选中I2，点击底部"向下填充"按钮\n5. 或点击"SUM"函数卡片一键插入'},
+  avg:{title:'用AVERAGE函数计算平均分',desc:'在J列（平均分列）用AVERAGE函数计算5科平均分',formula:'=AVERAGE(D2:H2)',steps:'1. 点击J2单元格\n2. 在公式栏输入 =AVERAGE(D2:H2)\n3. 按回车确认\n4. 选中J2向下填充到J11'},
+  if:{title:'用IF函数判断等级',desc:'在K列（等级列）用IF嵌套判断：≥85优秀，≥70良好，≥60及格，否则不及格',formula:'=IF(I2>=85,"优秀",IF(I2>=70,"良好",IF(I2>=60,"及格","不及格")))',steps:'1. 点击K2单元格\n2. 点击"IF"函数卡片插入公式\n3. 或手动输入 =IF(I2>=85,"优秀",IF(I2>=70,"良好",IF(I2>=60,"及格","不及格")))\n4. 按回车确认，向下填充'},
+  rank:{title:'用RANK函数排名',desc:'在L列（排名列）用RANK函数按总分排名',formula:'=RANK(I2,$I$2:$I$11)',steps:'1. 点击L2单元格\n2. 点击"RANK"函数卡片插入公式\n3. 或手动输入 =RANK(I2,$I$2:$I$11)\n4. 按回车确认，向下填充'},
+  sort:{title:'按总分降序排序',desc:'将所有学生按总分从高到低排序',formula:'',steps:'1. 点击底部"排序"按钮\n2. 或选中数据区域→数据→排序→按总分列降序\n3. 排序后数据行顺序改变'},
+  filter:{title:'筛选出一班学生',desc:'筛选出班级为"一班"的所有学生',formula:'',steps:'1. 点击底部"筛选"按钮\n2. 或选中C列→数据→自动筛选→选"一班"\n3. 其他班级行被隐藏，只显示一班\n4. 点"显示全部"可恢复'},
+  countif:{title:'用COUNTIF统计人数',desc:'用COUNTIF函数统计各班人数',formula:'=COUNTIF(C2:C11,"一班")',steps:'1. 点击空白单元格\n2. 点击"COUNTIF"函数卡片插入公式\n3. 或手动输入 =COUNTIF(C2:C11,"一班")\n4. 按回车查看结果'},
+  chart:{title:'创建成绩柱状图',desc:'根据学生姓名和总分创建柱状图',formula:'',steps:'1. 点击底部"图表"按钮\n2. 或选中B列和I列数据→插入→图表→柱形图\n3. 图表将显示在下方区域'},
+  pivot:{title:'按班级分类汇总',desc:'按班级分类汇总人数和平均分',formula:'',steps:'1. 点击底部"汇总"按钮\n3. 或先按班级排序→数据→分类汇总→按平均分求平均\n4. 汇总表将显示在下方区域'},
+  condfmt:{title:'条件格式：≥90加粗',desc:'将成绩中≥90分的单元格加粗显示',formula:'',steps:'1. 点击底部"条件格式"按钮\n2. 或选中D2:H11→开始→条件格式→突出显示→大于等于90→设为加粗\n3. 所有≥90的成绩自动加粗'},
+  vlookup:{title:'用VLOOKUP查询成绩',desc:'用VLOOKUP函数根据学号查询某科成绩',formula:'=VLOOKUP("2024003",A2:L11,5,0)',steps:'1. 点击空白单元格\n2. 点击"VLOOKUP"函数卡片插入公式\n3. 或手动输入 =VLOOKUP("2024003",A2:L11,5,0)\n4. 查询学号2024003的第5列（物理）成绩'},
+  fill:{title:'向下填充公式',desc:'将当前单元格的公式向下填充到所有行',formula:'',steps:'1. 选中已有公式的单元格（如I2）\n2. 点击底部"向下填充"按钮\n3. 公式自动填充到I3-I11，行号自动调整'},
+};
+
+function showTaskHint(id){
+  const h=HINTS[id];
+  if(!h)return;
+  document.getElementById('hintTitle').textContent=h.title;
+  document.getElementById('hintDesc').textContent=h.desc;
+  document.getElementById('hintFormula').textContent=h.formula||'';
+  document.getElementById('hintSteps').textContent=h.steps;
+  document.getElementById('hintModal').classList.add('show');
+}
+function closeHint(){document.getElementById('hintModal').classList.remove('show')}
+
+// 计时
+let sec=0;
+setInterval(()=>{
+  sec++;
+  const el=document.getElementById('timer');
+  if(el)el.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+},1000);
+
+initGrid();
+render();
+</script>
+</body>
+</html>

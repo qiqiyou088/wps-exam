@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>WPS二级 · 文字实操练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',sans-serif;background:#f0f4f8;color:#333;min-height:100vh}
+.app{max-width:1100px;margin:0 auto;padding:16px}
+/* 顶栏 */
+.top-bar{background:linear-gradient(135deg,#e67e22,#d35400);color:#fff;border-radius:12px;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.top-bar h1{font-size:20px}
+.top-bar .info{display:flex;gap:12px;font-size:13px}
+.top-bar .info span{background:rgba(255,255,255,.2);padding:3px 12px;border-radius:14px}
+.top-bar .back{background:rgba(255,255,255,.2);padding:6px 16px;border-radius:14px;cursor:pointer;border:none;color:#fff;font-size:13px;text-decoration:none}
+/* 任务列表 */
+.task-panel{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.task-panel h3{color:#e67e22;margin-bottom:10px;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+.task-panel h3 .progress{font-size:13px;color:#888;font-weight:400}
+.tasks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.task-card{background:#fafafa;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.5;cursor:pointer;border:2px solid #e0e0e0;transition:all .2s;position:relative}
+.task-card:hover{border-color:#e67e22;background:#fef9f4}
+.task-card.done{border-color:#67b26f;background:#f6fff6}
+.task-card .check{position:absolute;top:8px;right:10px;font-size:18px;color:#67b26f;display:none}
+.task-card.done .check{display:block}
+.task-card .t-num{color:#e67e22;font-weight:700;margin-right:4px}
+.task-card .t-title{font-weight:600;margin-bottom:2px}
+.task-card .t-hint{font-size:11px;color:#aaa}
+/* 编辑器区 */
+.editor-wrap{display:flex;flex-direction:column;gap:0;margin-bottom:16px}
+/* Ribbon */
+.ribbon{background:#fafafa;border-radius:10px 10px 0 0;border-bottom:1px solid #e0e0e0;padding:6px 8px;display:flex;gap:4px;flex-wrap:wrap}
+.ribbon-group{display:flex;gap:2px;padding:0 6px;border-right:1px solid #eee;align-items:center}
+.ribbon-group:last-child{border-right:none}
+.ribbon button{border:1px solid transparent;background:none;padding:5px 8px;border-radius:4px;cursor:pointer;font-size:12px;transition:all .12s;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.ribbon button:hover{background:#fef3e8;border-color:#e0d0c0}
+.ribbon button.active{background:#e67e22;color:#fff;border-color:#e67e22}
+.ribbon select{padding:4px 6px;border-radius:4px;border:1px solid #ddd;font-size:12px;cursor:pointer}
+.ribbon input[type="color"]{width:28px;height:24px;border:1px solid #ddd;border-radius:4px;cursor:pointer;padding:0}
+/* 页眉页脚条 */
+.page-header{background:#f6f6f6;border-bottom:1px solid #e0e0e0;padding:8px 40px;font-size:12px;color:#999;text-align:center;min-height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.page-header:hover{background:#f0f0f0}
+.page-footer{background:#f6f6f6;border-top:1px solid #e0e0e0;padding:8px 40px;font-size:12px;color:#999;text-align:center;min-height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.page-footer:hover{background:#f0f0f0}
+.page-header.editing,.page-footer.editing{background:#fff;border-color:#e67e22;color:#333}
+/* 文档区 */
+.doc-wrap{display:flex;justify-content:center;background:#e8e8e8;padding:16px 0}
+.doc{background:#fff;width:100%;max-width:780px;min-height:500px;padding:50px 60px;font-size:14px;line-height:2;outline:none;position:relative;box-shadow:0 1px 8px rgba(0,0,0,.08)}
+.doc:focus{box-shadow:0 0 0 2px #e67e22}
+.doc h1{font-size:24px;text-align:center;margin-bottom:16px}
+.doc h2{font-size:18px;margin:16px 0 8px;color:#333}
+.doc h3{font-size:16px;margin:12px 0 6px}
+.doc p{margin:8px 0}
+.doc .subtitle{text-align:center;color:#888;font-size:13px;margin-bottom:20px}
+.doc table{border-collapse:collapse;width:100%;margin:12px 0}
+.doc table td,.doc table th{border:1px solid #999;padding:6px 10px;font-size:13px}
+.doc table th{background:#f0f0f0;font-weight:600}
+.doc img{max-width:300px;display:block;margin:12px auto}
+.doc .caption{text-align:center;font-size:12px;color:#888;margin-bottom:12px}
+/* 分栏 */
+.doc.cols-2 .col-content{column-count:2;column-rule:1px solid #ccc}
+/* 检查面板 */
+.check-panel{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 6px rgba(0,0,0,.05);margin-bottom:16px}
+.check-panel h3{margin-bottom:12px;color:#e67e22}
+.check-item{padding:10px 14px;margin:6px 0;border-radius:8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.check-item.pass{background:#edf8ed;color:#67b26f}
+.check-item.fail{background:#fdeaea;color:#e74c3c}
+.check-item .icon{font-size:18px}
+.check-summary{font-size:14px;color:#888;margin-bottom:10px}
+.check-summary strong{color:#e67e22}
+/* 提示弹窗 */
+.hint-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center}
+.hint-modal.show{display:flex}
+.hint-box{background:#fff;border-radius:12px;padding:28px;max-width:500px;width:90%;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.hint-box h4{color:#e67e22;margin-bottom:10px;font-size:16px}
+.hint-box .hint-content{font-size:14px;line-height:1.8;margin-bottom:14px;color:#555;white-space:pre-line}
+.hint-box .hint-steps{background:#faf9f6;border-left:3px solid #e67e22;padding:12px 16px;border-radius:0 8px 8px 0;font-size:13px;line-height:1.8;color:#666;margin-bottom:16px}
+.hint-box button{padding:8px 24px;background:#e67e22;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px}
+/* 查找替换栏 */
+.find-bar{display:none;background:#f6f6f6;border-bottom:1px solid #e0e0e0;padding:8px 16px;align-items:center;gap:8px;flex-wrap:wrap}
+.find-bar.show{display:flex}
+.find-bar input{padding:4px 10px;border:1px solid #ddd;border-radius:6px;font-size:13px}
+.find-bar button{padding:5px 14px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;font-size:12px}
+.find-bar button:hover{background:#fef3e8}
+.find-bar .found{font-size:12px;color:#888}
+/* 响应式 */
+@media(max-width:768px){
+  .tasks{grid-template-columns:1fr}
+  .doc{padding:30px 20px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top-bar">
+    <h1>WPS文字 · 实操练习</h1>
+    <div class="info">
+      <a class="back" href="WPS二级练习中心.html">← 返回</a>
+      <span id="taskGroup">任务组 1/3</span>
+      <span id="doneCount">完成 0/0</span>
+      <span id="timer">00:00</span>
+    </div>
+  </div>
+
+  <!-- 任务面板 -->
+  <div class="task-panel">
+    <h3>操作任务 <span class="progress" id="progText">点击任务查看提示，完成操作后点"检查"</span></h3>
+    <div class="tasks" id="taskList"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="checkTasks()" style="padding:8px 20px;border:none;background:#e67e22;color:#fff;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600">检查完成情况</button>
+      <button onclick="loadDoc()" style="padding:8px 20px;border:1px solid #ddd;background:#fff;border-radius:8px;cursor:pointer;font-size:14px">重新加载文档</button>
+      <button onclick="switchSet()" style="padding:8px 20px;border:1px solid #ddd;background:#fff;border-radius:8px;cursor:pointer;font-size:14px">切换任务组</button>
+    </div>
+  </div>
+
+  <!-- 编辑器 -->
+  <div class="editor-wrap">
+    <div class="ribbon" id="ribbon"></div>
+    <div class="find-bar" id="findBar">
+      <input type="text" id="findInput" placeholder="查找内容" style="width:140px">
+      <button onclick="doFind()">查找下一个</button>
+      <input type="text" id="replaceInput" placeholder="替换为" style="width:140px">
+      <button onclick="doReplaceOne()">替换</button>
+      <button onclick="doReplaceAll()" style="background:#e67e22;color:#fff;border-color:#e67e22">全部替换</button>
+      <span class="found" id="findInfo"></span>
+      <button onclick="closeFindBar()" style="margin-left:auto">×</button>
+    </div>
+    <div class="page-header" id="pageHeader" onclick="editHeader()">点击编辑页眉（双击进入编辑）</div>
+    <div class="doc-wrap">
+      <div class="doc" contenteditable="true" id="doc" spellcheck="false"></div>
+    </div>
+    <div class="page-footer" id="pageFooter" onclick="editFooter()">点击编辑页脚（双击进入编辑）</div>
+  </div>
+
+  <!-- 检查结果 -->
+  <div class="check-panel" id="checkPanel" style="display:none">
+    <h3>检查结果</h3>
+    <div class="check-summary" id="checkSummary"></div>
+    <div id="checkResult"></div>
+  </div>
+</div>
+
+<!-- 提示弹窗 -->
+<div class="hint-modal" id="hintModal">
+  <div class="hint-box">
+    <h4 id="hintTitle"></h4>
+    <div class="hint-content" id="hintContent"></div>
+    <div class="hint-steps" id="hintSteps"></div>
+    <button onclick="closeHint()">知道了</button>
+  </div>
+</div>
+
+<script>
+// ===== 任务定义 =====
+const TASK_SETS = [
+  {
+    title: '文档排版基础',
+    doc: 'doc1',
+    tasks: [
+      {id:'title', title:'将标题"人工智能发展报告"设为标题1样式', hint:'选中标题文字→开始→样式→标题1', steps:'1. 鼠标选中"人工智能发展报告"标题\n2. 点击上方工具栏"样式"下拉框\n3. 选择"标题1"', check:{type:'tag',val:'h1'}},
+      {id:'font', title:'将正文第一段字体设为楷体', hint:'选中第一段→工具栏字体选择楷体', steps:'1. 选中正文第一段文字\n2. 工具栏"字体"下拉框选择"楷体"', check:{type:'fontFamily',val:'楷体'}},
+      {id:'indent', title:'设置所有正文段落首行缩进2字符', hint:'选中段落→工具栏点"首行缩进"按钮', steps:'1. 选中需要缩进的段落\n2. 点击工具栏"首行缩进"按钮\n3. 每段段首自动缩进2字符', check:{type:'indent'}},
+      {id:'lineht', title:'将全文行距设为1.5倍行距', hint:'点击工具栏"1.5倍行距"按钮', steps:'1. 点击工具栏"1.5倍行距"按钮\n2. 全文行距自动变为1.5倍', check:{type:'lineHeight',val:1.8}},
+      {id:'header', title:'插入页眉，内容为"WPS二级考试"', hint:'双击页面顶部页眉区域→输入文字', steps:'1. 双击页面顶部的灰色页眉区\n2. 输入"WPS二级考试"\n3. 点击文档正文退出页眉编辑', check:{type:'header',val:'WPS二级考试'}},
+      {id:'replace', title:'将全文"AI"替换为"人工智能"', hint:'点工具栏"查找替换"→输入查找和替换内容→全部替换', steps:'1. 点击工具栏"查找替换"按钮\n2. 查找内容输入"AI"\n3. 替换为输入"人工智能"\n4. 点击"全部替换"', check:{type:'noAI'}},
+    ]
+  },
+  {
+    title: '图文混排与表格',
+    doc: 'doc2',
+    tasks: [
+      {id:'img', title:'在标题下方插入一张图片', hint:'点击工具栏"插入图片"按钮', steps:'1. 将光标放在标题下方\n2. 点击工具栏"插入图片"按钮\n3. 一张示例图片将插入到文档中', check:{type:'img'}},
+      {id:'caption', title:'为图片添加题注"图1 人工智能趋势图"', hint:'在图片下方输入题注文字，居中', steps:'1. 点击图片下方位置\n2. 输入"图1 人工智能趋势图"\n3. 选中文字点击居中对齐', check:{type:'caption',val:'图1'}},
+      {id:'tbl', title:'在文档末尾插入3行4列的表格', hint:'工具栏→插入表格→输入3行4列', steps:'1. 将光标移到文档末尾\n2. 点击工具栏"插入表格"按钮\n3. 在弹出框中输入行数3、列数4\n4. 点击确定', check:{type:'table',rows:3,cols:4}},
+      {id:'tblfill', title:'在表格中填入数据', hint:'点击单元格逐个输入内容', steps:'1. 点击表格中各单元格\n2. 输入标题行：项目|第一季度|第二季度|第三季度\n3. 输入数据行', check:{type:'tableFill'}},
+      {id:'tblbg', title:'设置表格第一行背景色', hint:'选中第一行→工具栏→底纹颜色→选择颜色', steps:'1. 选中表格第一行的所有单元格\n2. 点击工具栏"底纹颜色"按钮\n3. 选择一种浅色背景', check:{type:'tableBg'}},
+      {id:'align', title:'将表格标题行文字居中对齐', hint:'选中第一行→工具栏→居中对齐', steps:'1. 选中表格第一行\n2. 点击工具栏"居中"按钮', check:{type:'tableAlign'}},
+    ]
+  },
+  {
+    title: '长文档排版与样式',
+    doc: 'doc3',
+    tasks: [
+      {id:'h2', title:'将三个小节标题设为标题2样式', hint:'选中各节标题→样式→标题2', steps:'1. 依次选中"一、发展概况"等小节标题\n2. 工具栏"样式"选择"标题2"', check:{type:'tag',val:'h2',count:3}},
+      {id:'bold', title:'将所有小节标题加粗', hint:'选中标题→工具栏B加粗', steps:'1. 选中各小节标题\n2. 点击工具栏"B"加粗按钮', check:{type:'bold'}},
+      {id:'color', title:'将标题颜色设为深蓝色', hint:'选中标题→工具栏字体颜色→选深蓝', steps:'1. 选中标题文字\n2. 点击工具栏字体颜色色块\n3. 选择深蓝色(#000080)', check:{type:'color',val:'#000080'}},
+      {id:'bullet', title:'为"核心能力"列表添加项目符号', hint:'选中列表文字→工具栏"项目符号"按钮', steps:'1. 选中核心能力下的各列表项\n2. 点击工具栏"项目符号"按钮', check:{type:'list'}},
+      {id:'footer', title:'在页脚插入页码', hint:'双击页脚区→工具栏插入页码', steps:'1. 双击底部页脚区域\n2. 点击工具栏"插入页码"按钮\n3. 页脚显示页码', check:{type:'footer',val:'页码'}},
+      {id:'align2', title:'将标题居中对齐', hint:'选中标题→工具栏居中按钮', steps:'1. 选中主标题\n2. 点击工具栏"居中"按钮', check:{type:'center'}},
+    ]
+  }
+];
+
+let currentSet = 0;
+let doneTasks = new Set();
+let activeFont = '宋体';
+let activeSize = '14';
+
+function render(){
+  const set = TASK_SETS[currentSet];
+  document.getElementById('taskGroup').textContent = `任务组 ${currentSet+1}/${TASK_SETS.length}：${set.title}`;
+  document.getElementById('doneCount').textContent = `完成 ${doneTasks.size}/${set.tasks.length}`;
+  
+  // 任务列表
+  const list = document.getElementById('taskList');
+  list.innerHTML = set.tasks.map((t,i)=>`
+    <div class="task-card ${doneTasks.has(t.id)?'done':''}" onclick="showHint(${i})">
+      <span class="check">✓</span>
+      <div><span class="t-num">${i+1}.</span><span class="t-title">${t.title}</span></div>
+      <div class="t-hint">点击查看操作提示</div>
+    </div>
+  `).join('');
+  
+  renderRibbon();
+  loadDoc();
+}
+
+function renderRibbon(){
+  const ribbon = document.getElementById('ribbon');
+  ribbon.innerHTML = `
+    <div class="ribbon-group">
+      <button onclick="execCmd('bold')" title="加粗"><b>B</b></button>
+      <button onclick="execCmd('italic')" title="斜体"><i>I</i></button>
+      <button onclick="execCmd('underline')" title="下划线"><u>U</u></button>
+      <input type="color" id="fontColor" value="#000080" onchange="setFontColor(this.value)" title="字体颜色">
+      <button onclick="setShading()" title="底纹颜色">底纹</button>
+    </div>
+    <div class="ribbon-group">
+      <select id="fontSelect" onchange="setFont(this.value)" title="字体">
+        <option value="宋体">宋体</option><option value="楷体">楷体</option><option value="黑体">黑体</option>
+        <option value="仿宋">仿宋</option><option value="微软雅黑">微软雅黑</option>
+      </select>
+      <select id="sizeSelect" onchange="setFontSize(this.value)" title="字号">
+        <option value="2">12</option><option value="3" selected>14</option><option value="4">16</option>
+        <option value="5">18</option><option value="6">24</option><option value="7">36</option>
+      </select>
+    </div>
+    <div class="ribbon-group">
+      <select id="styleSelect" onchange="setStyle(this.value)" title="样式">
+        <option value="p">正文</option>
+        <option value="h1">标题1</option>
+        <option value="h2">标题2</option>
+        <option value="h3">标题3</option>
+      </select>
+      <button onclick="execCmd('justifyLeft')" title="左对齐">左</button>
+      <button onclick="execCmd('justifyCenter')" title="居中">中</button>
+      <button onclick="execCmd('justifyRight')" title="右对齐">右</button>
+    </div>
+    <div class="ribbon-group">
+      <button onclick="execCmd('insertUnorderedList')" title="项目符号">• 符号</button>
+      <button onclick="execCmd('insertOrderedList')" title="编号">1. 编号</button>
+      <button onclick="setIndent()" title="首行缩进">缩进</button>
+      <button onclick="setLineHeight()" title="1.5倍行距">1.5倍</button>
+    </div>
+    <div class="ribbon-group">
+      <button onclick="insertImage()" title="插入图片">图片</button>
+      <button onclick="insertTable()" title="插入表格">表格</button>
+      <button onclick="insertPageNum()" title="插入页码">页码</button>
+      <button onclick="toggleFindBar()" title="查找替换">查找替换</button>
+    </div>
+  `;
+}
+
+function execCmd(cmd){
+  document.execCommand(cmd, false, null);
+  document.getElementById('doc').focus();
+}
+function setFont(f){
+  document.execCommand('fontName', false, f);
+  document.getElementById('doc').focus();
+}
+function setFontSize(s){
+  document.execCommand('fontSize', false, s);
+  document.getElementById('doc').focus();
+}
+function setFontColor(c){
+  document.execCommand('foreColor', false, c);
+  document.getElementById('doc').focus();
+}
+function setStyle(s){
+  document.execCommand('formatBlock', false, s);
+  document.getElementById('doc').focus();
+}
+function setIndent(){
+  const sel = window.getSelection();
+  if(sel.rangeCount){
+    let el = sel.anchorNode;
+    while(el && el.tagName!=='P' && el.tagName!=='H1' && el.tagName!=='H2' && el.tagName!=='H3') el = el.parentElement;
+    if(el) el.style.textIndent = '2em';
+  }
+  document.getElementById('doc').focus();
+}
+function setLineHeight(){
+  const doc = document.getElementById('doc');
+  doc.style.lineHeight = '1.8';
+  document.getElementById('doc').focus();
+}
+function setShading(){
+  const sel = window.getSelection();
+  if(sel.rangeCount && !sel.isCollapsed){
+    document.execCommand('hiliteColor', false, '#dde8f0');
+  } else {
+    // 给表格选中行设背景
+    let el = sel.anchorNode;
+    while(el && el.tagName!=='TD') el = el.parentElement;
+    if(el && el.tagName==='TD') el.style.background='#dde8f0';
+  }
+  document.getElementById('doc').focus();
+}
+
+function insertImage(){
+  const sel = window.getSelection();
+  if(sel.rangeCount) sel.getRangeAt(0).insertNode(createImg());
+  document.getElementById('doc').focus();
+}
+function createImg(){
+  const wrapper = document.createElement('div');
+  wrapper.style.textAlign = 'center';
+  wrapper.style.margin = '12px 0';
+  const img = document.createElement('img');
+  img.src = 'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#4a90d9"/><polyline points="20,140 70,80 120,110 170,50 220,70 270,30 300,60" stroke="#fff" stroke-width="3" fill="none"/><circle cx="70" cy="80" r="4" fill="#fff"/><circle cx="170" cy="50" r="4" fill="#fff"/><circle cx="270" cy="30" r="4" fill="#fff"/><text x="160" y="170" text-anchor="middle" fill="#fff" font-size="14" font-family="sans-serif">人工智能发展趋势图</text></svg>`);
+  img.alt = '人工智能趋势图';
+  img.style.cssText = 'max-width:320px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.15)';
+  wrapper.appendChild(img);
+  return wrapper;
+}
+
+function insertTable(){
+  const rows = prompt('行数（建议3）:', '3');
+  const cols = prompt('列数（建议4）:', '4');
+  if(!rows || !cols) return;
+  const r = parseInt(rows), c = parseInt(cols);
+  if(r<1||c<1||r>20||c>20) {alert('行列数应在1-20之间');return;}
+  const tbl = document.createElement('table');
+  tbl.style.cssText = 'border-collapse:collapse;width:100%;margin:12px 0';
+  for(let i=0;i<r;i++){
+    const tr = tbl.insertRow();
+    for(let j=0;j<c;j++){
+      const td = tr.insertCell();
+      td.style.cssText = 'border:1px solid #999;padding:6px 10px;font-size:13px;height:28px';
+      if(i===0){td.style.background='#f0f0f0';td.style.fontWeight='600';td.textContent='列'+(j+1)}
+      else td.innerHTML='&nbsp;';
+    }
+  }
+  const sel = window.getSelection();
+  if(sel.rangeCount){
+    const range = sel.getRangeAt(0);
+    range.insertNode(tbl);
+    range.insertNode(document.createElement('br'));
+  }
+  document.getElementById('doc').focus();
+}
+
+function insertPageNum(){
+  const footer = document.getElementById('pageFooter');
+  footer.textContent = '第 1 页';
+  footer.classList.add('editing');
+  doneTasks_checkFooter();
+}
+function doneTasks_checkFooter(){
+  // 自动标记footer任务完成
+  const set = TASK_SETS[currentSet];
+  if(set.tasks.find(t=>t.id==='footer')) doneTasks.add('footer');
+}
+
+function toggleFindBar(){
+  const bar = document.getElementById('findBar');
+  bar.classList.toggle('show');
+  if(bar.classList.contains('show')) document.getElementById('findInput').focus();
+}
+function closeFindBar(){document.getElementById('findBar').classList.remove('show')}
+function doFind(){
+  const kw = document.getElementById('findInput').value;
+  if(!kw) return;
+  const doc = document.getElementById('doc');
+  const text = doc.innerText;
+  const idx = text.indexOf(kw, (window._findPos||0));
+  if(idx>=0){
+    window._findPos = idx + kw.length;
+    document.getElementById('findInfo').textContent = `已找到"${kw}"`;
+    // 简单高亮
+    const range = document.createRange();
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    // 使用findAPI
+    if(window.find){
+      if(!window.find(kw)) {window._findPos=0;window.find(kw)}
+    }
+  } else {
+    document.getElementById('findInfo').textContent = `未找到"${kw}"`;
+    window._findPos = 0;
+  }
+}
+function doReplaceOne(){
+  const findKw = document.getElementById('findInput').value;
+  const repKw = document.getElementById('replaceInput').value;
+  if(!findKw) return;
+  const doc = document.getElementById('doc');
+  const html = doc.innerHTML;
+  const idx = html.indexOf(findKw);
+  if(idx>=0){
+    doc.innerHTML = html.substring(0,idx) + repKw + html.substring(idx+findKw.length);
+    document.getElementById('findInfo').textContent = `已替换1处`;
+  }
+}
+function doReplaceAll(){
+  const findKw = document.getElementById('findInput').value;
+  const repKw = document.getElementById('replaceInput').value;
+  if(!findKw) return;
+  const doc = document.getElementById('doc');
+  const html = doc.innerHTML;
+  const count = (html.match(new RegExp(findKw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'))||[]).length;
+  if(count>0){
+    doc.innerHTML = html.replace(new RegExp(findKw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'), repKw);
+    document.getElementById('findInfo').textContent = `已替换${count}处`;
+    alert(`已将"${findKw}"替换为"${repKw}"，共替换 ${count} 处`);
+  } else {
+    document.getElementById('findInfo').textContent = `未找到"${findKw}"`;
+    alert(`未找到"${findKw}"`);
+  }
+}
+
+// 页眉页脚编辑
+function editHeader(){
+  const el = document.getElementById('pageHeader');
+  el.classList.add('editing');
+  el.contentEditable = true;
+  el.textContent = el.textContent === '点击编辑页眉（双击进入编辑）' ? '' : el.textContent;
+  el.focus();
+  el.onblur = function(){
+    el.classList.remove('editing');
+    el.contentEditable = false;
+    if(!el.textContent.trim()) el.textContent = '点击编辑页眉（双击进入编辑）';
+  };
+}
+function editFooter(){
+  const el = document.getElementById('pageFooter');
+  el.classList.add('editing');
+  el.contentEditable = true;
+  el.textContent = el.textContent === '点击编辑页脚（双击进入编辑）' ? '' : el.textContent;
+  el.focus();
+  el.onblur = function(){
+    el.classList.remove('editing');
+    el.contentEditable = false;
+    if(!el.textContent.trim()) el.textContent = '点击编辑页脚（双击进入编辑）';
+  };
+}
+
+// 加载示例文档
+function loadDoc(){
+  const doc = document.getElementById('doc');
+  if(!doc) return;
+  const set = TASK_SETS[currentSet];
+  if(set.doc === 'doc1'){
+    doc.innerHTML = `
+      <h1>人工智能发展报告</h1>
+      <p class="subtitle">2026年度 · 技术趋势分析</p>
+      <p>人工智能（AI）技术在过去十年中取得了飞速发展。从早期的专家系统到如今的深度学习，AI已经渗透到社会的方方面面。在医疗、教育、金融等领域，AI的应用正在改变传统的工作方式和决策模式。</p>
+      <p>近年来，大语言模型（LLM）的崛起尤为引人注目。这些模型通过海量数据训练，能够生成自然流畅的文本，理解复杂语义，甚至进行多轮对话。AI助手已经成为许多人日常工作中不可或缺的工具。</p>
+      <p>然而，AI技术的发展也带来了新的挑战。数据隐私、算法偏见、就业冲击等问题需要社会各界共同面对。在推动技术进步的同时，建立健全的AI治理体系至关重要。</p>
+      <p>展望未来，AI将继续向更加智能化、个性化的方向发展。多模态AI、具身智能、AI Agent等前沿领域正在涌现，为下一轮技术革命奠定基础。</p>
+    `;
+  } else if(set.doc === 'doc2'){
+    doc.innerHTML = `
+      <h1>年度数据分析报告</h1>
+      <p class="subtitle">某科技有限公司 · 2025年度</p>
+      <p>本报告对2025年度公司各项业务数据进行了全面分析。报告涵盖了销售业绩、客户增长、产品线表现等核心指标，为下一年的战略规划提供数据支撑。</p>
+      <p>2025年全年实现营业收入2.8亿元，同比增长23%。其中，软件产品线贡献1.5亿元，服务业务贡献1.3亿元。新增企业客户320家，客户续约率达到92%。</p>
+      <p>从区域分布来看，华东地区依然是最大市场，占比38%；华南和华北分别占比25%和20%。海外业务开始起步，贡献约3%的收入，预计明年将有显著增长。</p>
+    `;
+  } else {
+    doc.innerHTML = `
+      <h1>AI技术发展综述</h1>
+      <p class="subtitle">2026年度技术研究报告</p>
+      <h2>一、发展概况</h2>
+      <p>人工智能技术自1956年达特茅斯会议提出以来，经历了多次起伏。进入21世纪后，随着算力提升和数据积累，深度学习技术取得突破性进展，推动AI进入新一轮发展高潮。</p>
+      <h2>二、核心能力</h2>
+      <p>自然语言处理：实现对人类语言的理解和生成</p>
+      <p>计算机视觉：赋予机器"看"和"理解"图像的能力</p>
+      <p>语音技术：包括语音识别和语音合成两大方向</p>
+      <p>知识推理：基于知识的逻辑推理和决策能力</p>
+      <h2>三、应用前景</h2>
+      <p>AI技术在智能制造、智慧医疗、智能交通、智慧教育等领域展现出广阔的应用前景。未来，随着技术的进一步成熟，AI将与各行各业深度融合，成为推动社会进步的重要力量。</p>
+    `;
+  }
+  // 重置页眉页脚
+  document.getElementById('pageHeader').textContent = '点击编辑页眉（双击进入编辑）';
+  document.getElementById('pageFooter').textContent = '点击编辑页脚（双击进入编辑）';
+}
+
+// 提示弹窗
+function showHint(idx){
+  const set = TASK_SETS[currentSet];
+  const t = set.tasks[idx];
+  document.getElementById('hintTitle').textContent = `任务${idx+1}：${t.title}`;
+  document.getElementById('hintContent').textContent = t.hint;
+  document.getElementById('hintSteps').textContent = t.steps;
+  document.getElementById('hintModal').classList.add('show');
+}
+function closeHint(){
+  document.getElementById('hintModal').classList.remove('show');
+}
+
+// 检查任务
+function checkTasks(){
+  const doc = document.getElementById('doc');
+  const set = TASK_SETS[currentSet];
+  let passCount = 0;
+  let html = '';
+  
+  set.tasks.forEach(t => {
+    let pass = false;
+    const text = doc.innerText;
+    const htmlContent = doc.innerHTML;
+    
+    switch(t.check.type){
+      case 'tag':
+        if(t.check.val==='h1'){
+          pass = doc.querySelector('h1') !== null;
+        } else if(t.check.val==='h2'){
+          const h2s = doc.querySelectorAll('h2');
+          pass = h2s.length >= (t.check.count||1);
+        } else if(t.check.val==='h3'){
+          pass = doc.querySelector('h3') !== null;
+        }
+        break;
+      case 'fontFamily':
+        pass = htmlContent.includes('楷体') || htmlContent.includes('KaiTi') || htmlContent.toLowerCase().includes('kaiti');
+        break;
+      case 'indent':
+        pass = htmlContent.includes('text-indent') || htmlContent.includes('2em');
+        break;
+      case 'lineHeight':
+        const lh = doc.style.lineHeight;
+        pass = lh && parseFloat(lh) >= (t.check.val||1.5);
+        break;
+      case 'header':
+        const hdr = document.getElementById('pageHeader');
+        pass = hdr.textContent.includes(t.check.val) && !hdr.textContent.includes('点击编辑');
+        break;
+      case 'noAI':
+        pass = !text.match(/\bAI\b/);
+        break;
+      case 'img':
+        pass = doc.querySelector('img') !== null;
+        break;
+      case 'caption':
+        pass = text.includes(t.check.val);
+        break;
+      case 'table':
+        const tbl = doc.querySelector('table');
+        if(tbl){
+          const rows = tbl.querySelectorAll('tr').length;
+          const cols = tbl.querySelector('tr')?.querySelectorAll('td').length || 0;
+          pass = rows >= t.check.rows && cols >= t.check.cols;
+        }
+        break;
+      case 'tableFill':
+        const tbl2 = doc.querySelector('table');
+        if(tbl2){
+          let filled = 0;
+          tbl2.querySelectorAll('td').forEach(td=>{if(td.textContent.trim() && td.textContent.trim()!=='&nbsp;') filled++});
+          pass = filled >= 4;
+        }
+        break;
+      case 'tableBg':
+        const tbl3 = doc.querySelector('table');
+        if(tbl3){
+          const firstRow = tbl3.querySelector('tr');
+          const firstTd = firstRow?.querySelector('td');
+          pass = firstTd && (firstTd.style.background || firstTd.style.backgroundColor) && firstTd.style.background !== 'rgb(240, 240, 240)' && !firstTd.style.background.includes('f0f0f0');
+          // 也检查hiliteColor
+          if(!pass) pass = htmlContent.includes('background') && !htmlContent.includes('#f0f0f0');
+        }
+        break;
+      case 'tableAlign':
+        const tbl4 = doc.querySelector('table');
+        if(tbl4){
+          const firstRow4 = tbl4.querySelector('tr');
+          pass = firstRow4 && (firstRow4.style.textAlign === 'center' || firstRow4.querySelectorAll('td')[0]?.style.textAlign === 'center');
+        }
+        break;
+      case 'bold':
+        pass = htmlContent.includes('<b>') || htmlContent.includes('font-weight') || htmlContent.includes('font-weight:bold') || htmlContent.includes('font-weight: bold');
+        break;
+      case 'color':
+        pass = htmlContent.includes(t.check.val) || htmlContent.toLowerCase().includes(t.check.val.toLowerCase()) || htmlContent.includes('#000080') || htmlContent.includes('rgb(0, 0, 128)');
+        break;
+      case 'list':
+        pass = htmlContent.includes('<ul>') || htmlContent.includes('<ol>') || htmlContent.includes('insertUnorderedList') || htmlContent.includes('disc');
+        break;
+      case 'footer':
+        const ftr = document.getElementById('pageFooter');
+        pass = ftr.textContent.includes(t.check.val) && !ftr.textContent.includes('点击编辑');
+        break;
+      case 'center':
+        const h1 = doc.querySelector('h1');
+        pass = h1 && (h1.style.textAlign === 'center' || h1.getAttribute('style')?.includes('center') || doc.innerHTML.includes('text-align:center'));
+        break;
+      default:
+        pass = false;
+    }
+    
+    if(pass){
+      doneTasks.add(t.id);
+      passCount++;
+    }
+    html += `<div class="check-item ${pass?'pass':'fail'}"><span>${pass?'✓':'✗'} ${t.title}</span><span class="icon">${pass?'✓':'✗'}</span></div>`;
+  });
+  
+  document.getElementById('checkPanel').style.display = 'block';
+  document.getElementById('checkResult').innerHTML = html;
+  document.getElementById('checkSummary').innerHTML = `共 <strong>${set.tasks.length}</strong> 项任务，已完成 <strong>${passCount}</strong> 项${passCount===set.tasks.length?' 🎉 全部通过！':'，继续加油！'}`;
+  
+  // 更新任务列表显示
+  render();
+  
+  // 滚动到检查结果
+  document.getElementById('checkPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function switchSet(){
+  currentSet = (currentSet + 1) % TASK_SETS.length;
+  doneTasks.clear();
+  document.getElementById('checkPanel').style.display = 'none';
+  render();
+}
+
+// 计时
+let sec=0;
+setInterval(()=>{
+  sec++;
+  const el=document.getElementById('timer');
+  if(el) el.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+},1000);
+
+render();
+</script>
+</body>
+</html>
